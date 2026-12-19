@@ -12,6 +12,7 @@ Preprint: https://doi.org/10.5281/zenodo.25401660
     .venv/bin/python -u experiments/e3_regularity.py  # Hilbert functions (several minutes)
     .venv/bin/python experiments/e4_rowfix_attack.py  # row-fixing attack on a toy instance
     .venv/bin/python experiments/e5_estimator.py      # attack estimates and sizes
+    cd experiments && ../.venv/bin/python -u e6_specialisation.py   # semi-regularity after guessing
 
 `sf/` is the library (pure Python, not constant time, proof of concept only).
 `paper/main.tex` is the paper; fill in `paper/author.tex` before building.

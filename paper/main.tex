@@ -37,7 +37,7 @@
 
 \title{\textbf{Two-Time Shadows over Finite Fields:\\ the Frame Syndrome Problem and\\ Isometry-Masked Zero-Knowledge Proofs}}
 \author{\AUTHORNAME\\[2pt] {\small \AUTHORAFFIL}\\ {\small\texttt{\AUTHOREMAIL}}}
-\date{December 2026}
+\date{December 2026 (version 2)}
 
 \input{author.tex}
 
@@ -262,6 +262,31 @@ The affine space $\{Z:H\vect(Z)=y\}$ has dimension $D:=mn-r$ (for $H$ of full ra
 as $Z(t)=Z_0+\sum_{a=1}^{D}t_aK_a$, an instance is a system of $M$ quadratic equations
 $\Gram(Z(t))=G$ in $D$ unknowns. By Lemma~\ref{lem:count} a random instance has about
 $q^{D-M}$ solutions, so $D=M$, i.e.\ $r=mn-M$, is the natural choice for identification.
+
+\paragraph{Orbit recognition and orbit intersection.} $\FSP$ belongs to a family of problems
+that share one shape: a group acts linearly, one orbit is public and easy to recognise, and
+the task is to find a point of that orbit in a given affine space (Table~\ref{tab:orbit}).
+In each case a uniformly random group element is a perfect mask, which is what the
+identification protocols of Shamir, Stern and Courtois and the protocol of
+Section~\ref{sec:zk} exploit. By Theorem~\ref{thm:np} below, $\MQ$ itself is a problem of
+this shape, for the orthogonal group. The decision versions are NP-complete. This is in
+contrast with \emph{orbit recognition} problems (matrix code equivalence, tensor
+isomorphism, lattice isomorphism), where two objects are given and one asks whether they lie
+in the same orbit: these are related to each other by reductions~\cite{gq,bw} and are not
+expected to be NP-hard. The remark in the introduction can now be made precise: EGOC and MEDS
+live in the second family, $\FSP$ in the first.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llll@{}}\toprule
+problem & group & public orbit & mask-based proof\\\midrule
+Permuted Kernel & $S_n$ & vectors with a given multiset of entries & Shamir~\cite{shamir-pkp}\\
+Syndrome Decoding (binary) & $S_n$ & words of weight $w$ & Stern~\cite{stern}\\
+MinRank & $\GL_m\times\GL_n$ & matrices of rank $r$ & Courtois~\cite{courtois}\\
+Frame Syndrome & $\Orth(n,\eta)$ & frames with Gram matrix $G$ & Section~\ref{sec:zk}\\\bottomrule
+\end{tabular}
+\caption{Orbit-intersection problems: find a point of a public orbit in a public affine
+space.}\label{tab:orbit}
+\end{table}
 
 \paragraph{Regimes.} We distinguish
 \begin{itemize}[leftmargin=*,itemsep=1pt]
@@ -493,8 +518,9 @@ respect to the degree reached by Gr\"obner-basis and XL algorithms, as a generic
 $M$ quadrics in $M$ unknowns. We estimate the hybrid approach~\cite{bfp} by
 $\min_g q^{g}\cdot3\binom{M-g+d}{d}^2\binom{M-g+2}{2}$, with $d$ the index of the first
 non-positive coefficient of $(1-z^2)^M/(1-z)^{M-g}$~\cite{bfs}. This assumes that the
-system stays semi-regular after specialising $g$ variables, which we have not proved for
-$\FSP$, and it ignores field equations, which matter for very small $q$.
+system stays semi-regular after specialising $g$ variables. We have not proved this for
+$\FSP$; experiment E6 in Section~\ref{sec:exp} supports it at small sizes, including the
+compact regime. The estimate ignores field equations, which matter for very small $q$.
 
 \paragraph{Row-fixing attack.} The Gram structure gives the attacker more than a generic
 hybrid step. Guess the first row $x=z_1$ of the secret: there are about $q^{n-1}$ candidates
@@ -534,7 +560,7 @@ The protocol's security in the quantum random-oracle model is not analysed.
 
 A reference implementation in Python (field arithmetic, uniform frame and isometry
 samplers, the signature scheme, and the experiment scripts) accompanies this paper. It is not
-constant time and is meant for reproducing the claims. Experiments E1--E4 are reproducible from fixed seeds.
+constant time and is meant for reproducing the claims. Experiments E1--E4 and E6 are reproducible from fixed seeds.
 
 \paragraph{E1: fibre structure.} For the split form with $(q,n,m)=(3,4,2)$ we enumerate
 $\Orth(4,\eta)$ (order $1152$) and all $3^8$ matrices: the full-rank frames fall into $27$ Gram
@@ -559,6 +585,31 @@ consistency test, and returns the same solution.
 Stiefel ($G=I$, $m<n$) and orthogonal instances. Signatures made with a frame of the right
 Gram matrix but the wrong syndrome are rejected.
 
+\paragraph{E6: specialisation.} The hybrid estimate of Section~\ref{sec:attacks} assumes
+semi-regularity after $g$ variables are fixed. We restrict the top-degree parts of the $M$
+Gram quadrics to a random subspace of dimension $M-g$ and compare the Hilbert function with a
+random quadratic system of the same shape and with the series
+$\bigl[(1-z^2)^M/(1-z)^{M-g}\bigr]_+$. Over $\F_{31}$, in the split form, the three agree in
+every degree for all nine cases tested (Table~\ref{tab:spec}); seven of them have $n<D$.
+The only deviation from generic behaviour that we observe is therefore the structured guess
+of the row-fixing attack.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}rrrrl@{}}\toprule
+$m$&$n$&$M$&$g$&Hilbert function (FSP $=$ random $=$ predicted)\\\midrule
+3&6&6&1&$1,5,9,5,0$\\
+3&6&6&2&$1,4,4,0$\\
+4&8&10&1&$1,9,35,75,90,42,0$\\
+4&8&10&2&$1,8,26,40,15,0$\\
+4&8&10&3&$1,7,18,14,0$\\
+4&8&10&4&$1,6,11,0$\\
+5&10&15&6&$1,9,30,30,0$\\
+5&10&15&7&$1,8,21,0$\\
+5&10&15&8&$1,7,13,0$\\\bottomrule
+\end{tabular}
+\caption{Hilbert functions after fixing $g$ variables.}\label{tab:spec}
+\end{table}
+
 \section{Discussion and open problems}\label{sec:concl}
 
 The 2T picture, read as ``constraint surface plus gauge fixing'', yields a well-defined
@@ -569,8 +620,8 @@ quadratic systems embed. What it does not yield, at present, is an efficiency ad
 We list what we consider the natural next steps.
 \begin{enumerate}[leftmargin=*,itemsep=1pt]
 \item \emph{Cryptanalysis of the compact regime.} Can the forms of rank $n<D$ be exploited by
-MinRank-type or Kipnis--Shamir-type techniques? Does the system remain semi-regular
-after specialisation? Is there a reduction from a standard problem for $n=2m$?
+MinRank-type or Kipnis--Shamir-type techniques? Can semi-regularity after
+specialisation (experiment E6) be proved? Is there a reduction from a standard problem for $n=2m$?
 \item \emph{Using the left action.} For $G=0$ the constraint surface is $\GL_m$-invariant, so
 only the isotropic \emph{subspace} is gauge invariant. A protocol that masks with both
 actions could send the subspace in a normal form and shrink responses.
@@ -585,7 +636,10 @@ matrix in an affine space'' admits secure parameters with its much smaller keys.
 
 \paragraph{Reproducibility.} The reference implementation and all experiment scripts
 (\texttt{e1\_structure}, \texttt{e2\_reduction}, \texttt{e3\_regularity},
-\texttt{e4\_rowfix\_attack}, \texttt{e5\_estimator}, \texttt{test\_protocol}) are available from the author.
+\texttt{e4\_rowfix\_attack}, \texttt{e5\_estimator}, \texttt{e6\_specialisation},
+\texttt{test\_protocol}) are available at \url{https://github.com/nzengi/shadowframe}. Version~1
+of this paper is archived at \url{https://doi.org/10.5281/zenodo.25401660}; version~2 adds
+Table~\ref{tab:orbit} and experiment E6.
 
 \paragraph{Acknowledgements.} \DISCLOSURE
 
@@ -609,5 +663,8 @@ matrix in an affine space'' admits secure parameters with its much smaller keys.
 \bibitem{bfs} M.~Bardet, J.-C.~Faug\`ere, B.~Salvy, On the complexity of Gr\"obner basis computation of semi-regular overdetermined algebraic equations, in \emph{Proc.\ ICPSS}, 2004, 71--74.
 \bibitem{bfp} L.~Bettale, J.-C.~Faug\`ere, L.~Perret, Hybrid approach for solving multivariate systems over finite fields, \emph{J.\ Math.\ Cryptol.}\ 3 (2009), 177--197.
 \bibitem{degso} M.~Brandt, J.~Bruce, T.~Brysiewicz, R.~Krone, E.~Robeva, The degree of $\SO(n)$, in \emph{Combinatorial Algebraic Geometry}, Fields Inst.\ Commun.\ 80, Springer, 2017, 229--246.
+\bibitem{courtois} N.~T.~Courtois, Efficient zero-knowledge authentication based on a linear algebra problem MinRank, in \emph{ASIACRYPT 2001}, LNCS 2248, Springer, 2001, 402--421.
+\bibitem{gq} J.~A.~Grochow, Y.~Qiao, On the complexity of isomorphism problems for tensors, groups, and polynomials I: Tensor Isomorphism-completeness, \emph{SIAM J.\ Comput.}\ 52 (2023).
+\bibitem{bw} H.~Bennett, K.~M.~H.~Win, Relating code equivalence to other isomorphism problems, \emph{Des.\ Codes Cryptogr.}\ (2024), doi:10.1007/s10623-024-01542-3; IACR ePrint 2024/782.
 \end{thebibliography}
 \end{document}

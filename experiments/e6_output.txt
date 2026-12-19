@@ -1,0 +1,37 @@
+m=3 n=6 M=6 guessed g=1 -> 5 unknowns (n >= D)
+   FSP       [1, 5, 9, 5, 0]
+   random    [1, 5, 9, 5, 0]
+   predicted [1, 5, 9, 5, 0]   MATCH
+m=3 n=6 M=6 guessed g=2 -> 4 unknowns (n >= D)
+   FSP       [1, 4, 4, 0]
+   random    [1, 4, 4, 0]
+   predicted [1, 4, 4, 0]   MATCH
+m=4 n=8 M=10 guessed g=1 -> 9 unknowns (n < D)
+   FSP       [1, 9, 35, 75, 90, 42, 0]
+   random    [1, 9, 35, 75, 90, 42, 0]
+   predicted [1, 9, 35, 75, 90, 42, 0]   MATCH
+m=4 n=8 M=10 guessed g=2 -> 8 unknowns (n < D)
+   FSP       [1, 8, 26, 40, 15, 0]
+   random    [1, 8, 26, 40, 15, 0]
+   predicted [1, 8, 26, 40, 15, 0]   MATCH
+m=4 n=8 M=10 guessed g=3 -> 7 unknowns (n < D)
+   FSP       [1, 7, 18, 14, 0]
+   random    [1, 7, 18, 14, 0]
+   predicted [1, 7, 18, 14, 0]   MATCH
+m=4 n=8 M=10 guessed g=4 -> 6 unknowns (n < D)
+   FSP       [1, 6, 11, 0]
+   random    [1, 6, 11, 0]
+   predicted [1, 6, 11, 0]   MATCH
+m=5 n=10 M=15 guessed g=6 -> 9 unknowns (n < D)
+   FSP       [1, 9, 30, 30, 0]
+   random    [1, 9, 30, 30, 0]
+   predicted [1, 9, 30, 30, 0]   MATCH
+m=5 n=10 M=15 guessed g=7 -> 8 unknowns (n < D)
+   FSP       [1, 8, 21, 0]
+   random    [1, 8, 21, 0]
+   predicted [1, 8, 21, 0]   MATCH
+m=5 n=10 M=15 guessed g=8 -> 7 unknowns (n < D)
+   FSP       [1, 7, 13, 0]
+   random    [1, 7, 13, 0]
+   predicted [1, 7, 13, 0]   MATCH
+all cases semi-regular
