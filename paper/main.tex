@@ -1,0 +1,613 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{problem}[theorem]{Problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Fq}{\mathbb{F}_q}
+\newcommand{\Fbar}{\overline{\mathbb{F}}_q}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\Gram}{\operatorname{Gram}}
+\newcommand{\vect}{\operatorname{vec}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Orth}{\mathrm{O}}
+\newcommand{\Sp}{\mathrm{Sp}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\Com}{\mathsf{Com}}
+\newcommand{\FSP}{\mathsf{FSP}}
+\newcommand{\MQ}{\mathsf{MQ}}
+\newcommand{\V}{\mathcal{V}}
+
+\title{\textbf{Two-Time Shadows over Finite Fields:\\ the Frame Syndrome Problem and\\ Isometry-Masked Zero-Knowledge Proofs}}
+\author{\AUTHORNAME\\[2pt] {\small \AUTHORAFFIL}\\ {\small\texttt{\AUTHOREMAIL}}}
+\date{December 2026}
+
+\input{author.tex}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two-time (2T) physics describes a particle by a phase-space doublet $(X,P)$ in a space
+with two time-like directions, subject to the $\Sp(2,\mathbb R)$ constraints
+$X\!\cdot\!X=X\!\cdot\!P=P\!\cdot\!P=0$; ordinary one-time systems appear as
+\emph{gauge-fixed shadows} of this single parent. We transport this picture to a finite field
+and extract a cryptographic problem from it. A secret \emph{frame}
+$Z\in\Fq^{m\times n}$ is constrained to a \emph{constraint surface}
+$Z\eta Z\T=G$ (the Gram matrix plays the role of the constraint triplet) and to a public
+\emph{gauge fixing} $H\vect(Z)=y$ (a linear syndrome). We call the task of finding $Z$ the
+\emph{Frame Syndrome Problem} ($\FSP$). It is an orbit-intersection problem in the family of
+the Permuted Kernel Problem, with the symmetric group replaced by the isometry group
+$\Orth(n,\eta)$ of a quadratic space.
+We prove that (i) by Witt's theorem the constraint surface is a single $\Orth(n,\eta)$-orbit,
+so a uniformly random isometry is a perfect one-time mask; (ii) $\FSP$ is NP-complete, by a
+tight reduction from $\MQ$ that lands exactly on the 2T constraint surface $G=0$;
+(iii) in the ``2T regime'' $n\ge 2m$ the constraint surface is a complete intersection and the
+associated polynomial system is a regular sequence for generic gauge fixings, so that degree-based
+algebraic attacks behave as on generic quadratic systems, while outside this regime
+(e.g.\ $m=n$, the orthogonal group itself) this provably fails; and (iv) for wide frames the
+average-case problem is statistically equivalent to random $\MQ$.
+On top of $\FSP$ we give a five-pass, isometry-masked zero-knowledge proof of knowledge with
+soundness error $(q+1)/2q$ that uses no multiplication gadget, and the resulting
+Fiat--Shamir signature. We describe a structural ``row-fixing'' attack, give cost estimates,
+and report a reference implementation whose experiments confirm every structural claim at
+small sizes. The signature is not size-competitive (about $31$\,kB at an estimated
+128-bit level); the contribution is the problem, its structure theory and the masking
+technique. All security estimates concern a new problem and are offered for cryptanalysis.
+\end{abstract}
+
+\section{Introduction}
+
+\paragraph{From a broken analogy to a working one.}
+The EGOC commitment project~\cite{egoc} set out to build cryptography on the algebra of
+Bars' two-time physics~\cite{bars-survey,bars-gauged}. Its own design notes record what went
+wrong in the first version: the $\Sp(2)$ ``gauge'' element was public, and the
+Casimir $-(m^2+r^2)$ of the message block leaked through every determinant-one action. The
+second version keeps only the $\mathfrak{sl}(2)$ block as a message layout and takes its
+hardness from Matrix Code Equivalence~\cite{meds}. In both versions the physics is decoration:
+no security property follows from it.
+
+This paper asks whether the 2T picture can carry cryptographic weight \emph{as mathematics}.
+Our answer is a qualified yes, and it rests on a different reading of the analogy. In 2T
+physics the interesting object is not the gauge group element. It is the \emph{constraint
+surface} together with a \emph{gauge-fixing condition}: the parent system satisfies
+$X\!\cdot\!X=X\!\cdot\!P=P\!\cdot\!P=0$, and each choice of additional linear conditions
+on $(X,P)$ produces a different one-time ``shadow''. Hence we propose:
+\begin{quote}
+\emph{the secret is a point of the constraint surface; the public key is a gauge fixing;
+the gauge/isometry group is used only as a one-time mask.}
+\end{quote}
+Hardness then comes from intersecting an orbit with an affine space, not from recognising an
+orbit. This is the mechanism of Shamir's Permuted Kernel Problem (PKP)~\cite{shamir-pkp}, and
+it avoids the failure mode of single-orbit commitments, in which the orbit of the published
+element is classified by an efficiently computable invariant (for one matrix under
+$\GL\times\GL$, its rank) so that binding or hiding collapses.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \textbf{A dictionary} (Section~\ref{sec:dict}) between 2T physics and quadratic spaces over $\Fq$:
+the phase-space doublet becomes an $m$-frame, the constraint triplet becomes the Gram matrix, the
+global symmetry becomes $\Orth(n,\eta)$, and the pair of commuting actions is a Howe dual
+pair~\cite{howe}. Witt's theorem gives the exact fibre structure
+(Proposition~\ref{prop:witt}); the classical ``Casimir matching'' becomes a one-line identity
+(Proposition~\ref{prop:casimir}) which explains the leak in EGOC~v1.
+\item \textbf{The Frame Syndrome Problem} (Section~\ref{sec:fsp}): find a frame with prescribed Gram matrix
+and prescribed linear syndrome.
+\item \textbf{Hardness and structure} (Section~\ref{sec:hard}): NP-completeness by a tight
+reduction from $\MQ$ onto isotropic frames (Theorem~\ref{thm:np}); regularity of the
+polynomial system in the regime $n\ge 2m$ and its failure for $m=n$ (Theorem~\ref{thm:reg});
+statistical equivalence with random $\MQ$ for wide frames (Proposition~\ref{prop:avg}).
+\item \textbf{An isometry-masked proof of knowledge} (Section~\ref{sec:zk}) with perfect
+completeness, 4-special soundness and honest-verifier zero knowledge
+(Theorem~\ref{thm:zk}), and its Fiat--Shamir signature (Section~\ref{sec:sig}).
+\item \textbf{Cryptanalysis and experiments} (Sections~\ref{sec:attacks}--\ref{sec:exp}): a row-fixing attack that
+exploits the Gram structure, cost estimates, and a reference implementation that checks
+the structural claims exhaustively at toy sizes.
+\end{enumerate}
+
+\paragraph{What this paper does not claim.}
+$\FSP$ is a new problem. Outside the wide regime of Proposition~\ref{prop:avg} its
+average-case hardness is a conjecture supported only by the analysis given here. The
+parameters in Section~\ref{sec:sig} are illustrative and must not be deployed. The
+signature is larger than MQ- and PKP-based signatures of the same generation
+\cite{mqdss,pkpdss}. No claim is made about the security of any version of EGOC.
+
+\paragraph{Related work.}
+PKP~\cite{shamir-pkp,pkpdss} asks for a permutation of a known vector lying in a known kernel;
+Stern's protocol~\cite{stern} masks a low-weight word by a permutation. $\FSP$ replaces the
+permutation group by $\Orth(n,\eta)$ and the weight by the Gram matrix. Identification from
+$\MQ$ was introduced by Sakumoto, Shirai and Hiwatari~\cite{ssh}, who split the secret
+additively using the polar form; our protocol instead masks multiplicatively by an isometry,
+which is possible because the quadratic map is a Gram map. Quadratic forms and isometries are
+also central to the Lattice Isomorphism Problem~\cite{lip}, where the Gram matrix is the
+public key; there the hard problem is orbit recognition under $\GL_n(\mathbb Z)$, here it is
+orbit intersection over a finite field. Group-action commitments and their pitfalls
+are discussed in~\cite{dfg,gmpt}.
+
+\section{Preliminaries}\label{sec:prelim}
+
+Throughout, $q$ is an odd prime power, $\eta\in\Fq^{n\times n}$ is a symmetric invertible
+matrix, and $x\cdot y:=x\eta y\T$ for row vectors $x,y\in\Fq^n$. The isometry group is
+$\Orth(n,\eta)=\{B\in\GL_n(\Fq): B\eta B\T=\eta\}$; for $B\in\Orth(n,\eta)$ one has
+$B^{-1}=\eta B\T\eta^{-1}$. The \emph{split form} on $\Fq^{2\nu}$ is
+$\eta=\bigl(\begin{smallmatrix}0&I\\I&0\end{smallmatrix}\bigr)$, so that
+$(u,v)\cdot(u',v')=u v'^{\mathsf T}+v u'^{\mathsf T}$; it has Witt index $\nu$.
+A \emph{frame} is a matrix $Z\in\Fq^{m\times n}$ of rank $m$; its rows are $z_1,\dots,z_m$ and
+$\Gram(Z):=Z\eta Z\T=(z_i\cdot z_j)_{i,j}$. We write $\vect(Z)\in\Fq^{mn}$ for the row-major
+flattening, $M:=m(m+1)/2$, and
+\[
+\V_G:=\{Z\in\Fq^{m\times n}:\ \rk Z=m,\ Z\eta Z\T=G\}
+\]
+for a symmetric $G\in\Fq^{m\times m}$. A frame is \emph{isotropic} if $G=0$.
+
+\begin{theorem}[Witt~\cite{artin}]\label{thm:witt}
+Let $U,U'\subseteq(\Fq^n,\eta)$ be subspaces and $\sigma:U\to U'$ a linear bijection with
+$\sigma(x)\cdot\sigma(y)=x\cdot y$. Then $\sigma$ extends to an element of $\Orth(n,\eta)$.
+\end{theorem}
+
+$\MQ(M,D,q)$ denotes the problem of finding a common zero in $\Fq^D$ of $M$ quadratic
+polynomials in $D$ variables; its decision version is NP-complete~\cite{gj}.
+
+\section{The two-time dictionary}\label{sec:dict}
+
+In the worldline formulation of 2T physics~\cite{bars-survey} a particle is described by
+$X^M(\tau),P^M(\tau)$ in a flat space of signature $(d,2)$ with metric $\eta_{MN}$. The local
+symmetry $\Sp(2,\mathbb R)$ mixes $X$ and $P$ as a doublet, and its three generators
+$X\!\cdot\!X$, $X\!\cdot\!P$, $P\!\cdot\!P$ are constrained to vanish. The global symmetry
+$\SO(d,2)$ acts on the index $M$ and commutes with the gauge group. Gauge-invariant
+observables are built from $L^{MN}=X^MP^N-X^NP^M$. Fixing the gauge by additional conditions on
+$(X,P)$ yields one-time systems (the free relativistic particle, the hydrogen atom, the
+harmonic oscillator, \dots) which are all ``shadows'' of the same parent.
+
+Table~\ref{tab:dict} gives the finite-field counterparts. The doublet is the $2\times n$
+matrix $Z=\binom{X}{P}$; we allow $m$ rows, which corresponds to gauging a larger group and
+is what makes the problem hard (three quadrics are never enough).
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}ll@{}}\toprule
+2T physics & this paper\\\midrule
+space-time with metric $\eta_{MN}$, signature $(d,2)$ & quadratic space $(\Fq^n,\eta)$\\
+phase-space doublet $(X,P)$ & frame $Z\in\Fq^{m\times n}$ ($m=2$: $Z=\binom XP$)\\
+constraint triplet $(X\!\cdot\!X,X\!\cdot\!P,P\!\cdot\!P)$ & Gram matrix $Z\eta Z\T\in\mathrm{Sym}_m(\Fq)$\\
+constraint surface, triplet $=0$ & $\V_G$; isotropic frames for $G=0$\\
+global symmetry $\SO(d,2)$ & isometry group $\Orth(n,\eta)$, acting by $Z\mapsto ZB$\\
+gauge group $\Sp(2,\mathbb R)$ & left action $Z\mapsto AZ$ (stabiliser of $G$; all of $\GL_m$ if $G=0$)\\
+gauge-invariant $L^{MN}$ & $L=Z\T JZ$ (the $2\times2$ minors of $Z$, for $m=2$)\\
+gauge fixing (extra linear conditions) & syndrome $H\vect(Z)=y$\\
+a one-time shadow & the solution set of an $\FSP$ instance\\\bottomrule
+\end{tabular}
+\caption{The dictionary.}\label{tab:dict}
+\end{table}
+
+The two commuting actions on $\Fq^{m\times n}$ form a dual pair in the sense of
+Howe~\cite{howe}: each group's invariants are the other group's moment map. The next two
+statements are the finite-field content of this fact that we need.
+
+\begin{proposition}[The Gram shadow]\label{prop:witt}
+For every symmetric $G$, the set $\V_G$ is either empty or a single orbit of $\Orth(n,\eta)$
+acting by $Z\mapsto ZB$. Consequently, if $Z\in\V_G$ is fixed and $B$ is uniform in
+$\Orth(n,\eta)$, then $ZB$ is uniform in $\V_G$.
+\end{proposition}
+\begin{proof}
+$\Gram(ZB)=ZB\eta B\T Z\T=\Gram(Z)$ and $\rk(ZB)=\rk Z$, so $\V_G$ is stable. Let
+$Z,Z'\in\V_G$. As both have rank $m$, $z_i\mapsto z'_i$ defines a linear bijection between
+their row spaces, and it preserves the form because the Gram matrices agree. By
+Theorem~\ref{thm:witt} it extends to some $B\in\Orth(n,\eta)$, i.e.\ $Z'=ZB$. The uniformity
+statement is the orbit--stabiliser theorem.
+\end{proof}
+
+\begin{proposition}[Casimir matching]\label{prop:casimir}
+Let $m=2$, $J=\bigl(\begin{smallmatrix}0&1\\-1&0\end{smallmatrix}\bigr)$, $G=Z\eta Z\T$ and
+$L=Z\T JZ$. Then $\tr\bigl((\eta L)^k\bigr)=\tr\bigl((JG)^k\bigr)$ for all $k\ge1$; in
+particular $\tr\bigl((\eta L)^2\bigr)=-2\det G$.
+\end{proposition}
+\begin{proof}
+$\tr((\eta Z\T JZ)^k)=\tr((JZ\eta Z\T)^k)$ by cyclicity. For symmetric
+$G=\bigl(\begin{smallmatrix}a&b\\b&c\end{smallmatrix}\bigr)$, $(JG)^2=(b^2-ac)I$.
+\end{proof}
+
+\begin{remark}[Reading EGOC through the dictionary]\label{rem:egoc}
+$\det G$ is invariant under \emph{both} groups (up to squares of determinants on the left).
+A scheme that publishes $Z g$ or $AZ$ with $\det A=1$ therefore publishes $\det\Gram(Z)$:
+this is the ``Casimir leak'' of EGOC~v1, where $\det$ of the message block is $-(m^2+r^2)$.
+More generally, whenever the published object is one element of an orbit whose invariants are
+efficiently computable and complete, the orbit is public and the scheme can hide or bind
+nothing beyond those invariants. For a single matrix under $M\mapsto SMT$ with
+$(S,T)\in\GL\times\GL$ the complete invariant is the rank, and any two matrices of equal rank are
+related by an explicitly computable pair $(S,T)$. In the construction below this is a
+feature and not a flaw: $G$ is public by design, and the mask $B$ never needs to be recovered.
+\end{remark}
+
+\begin{lemma}[Counting isotropic frames]\label{lem:count}
+In the split form on $\Fq^{2\nu}$ the number of isotropic $m$-frames, $m\le\nu$, is
+$\prod_{i=0}^{m-1}q^{i}\,(q^{\nu-i}-1)(q^{\nu-i-1}+1)$.
+In general, for $n\ge 2m$ and $\V_G\neq\emptyset$, $|\V_G|$ is of the order of $q^{\,mn-M}$.
+\end{lemma}
+\begin{proof}
+If $z_1,\dots,z_i$ span a totally isotropic $U$, the next row must be an isotropic vector of
+$U^\perp\setminus U$. Since $U^\perp/U$ is split of dimension $2(\nu-i)$ and has
+$(q^{\nu-i}-1)(q^{\nu-i-1}+1)$ non-zero isotropic vectors, there are $q^i$ times as many
+choices. The general estimate is heuristic and follows in the same way: row $i+1$ is subject to $i$
+independent linear conditions and one quadratic condition of rank at least $n-2i$.
+\end{proof}
+
+\section{The Frame Syndrome Problem}\label{sec:fsp}
+
+\begin{problem}[$\FSP$]\label{def:fsp}
+Given $(q,m,n,\eta,G)$, a matrix $H\in\Fq^{r\times mn}$ and $y\in\Fq^r$, find
+$Z\in\V_G$ with $H\vect(Z)=y$.
+\end{problem}
+
+Equivalently, by Proposition~\ref{prop:witt}: given one public frame $Z_\star\in\V_G$, find
+$B\in\Orth(n,\eta)$ with $H\vect(Z_\star B)=y$. In this form $\FSP$ is PKP with the
+symmetric group replaced by an orthogonal group, and with a matrix of $m$ vectors in place of one.
+The affine space $\{Z:H\vect(Z)=y\}$ has dimension $D:=mn-r$ (for $H$ of full rank); writing it
+as $Z(t)=Z_0+\sum_{a=1}^{D}t_aK_a$, an instance is a system of $M$ quadratic equations
+$\Gram(Z(t))=G$ in $D$ unknowns. By Lemma~\ref{lem:count} a random instance has about
+$q^{D-M}$ solutions, so $D=M$, i.e.\ $r=mn-M$, is the natural choice for identification.
+
+\paragraph{Regimes.} We distinguish
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item the \emph{2T regime} $n\ge 2m$, which contains the isotropic case $G=0$ (isotropic
+$m$-frames exist only if $m$ is at most the Witt index);
+\item the \emph{wide regime} $n\ge 2m(D+1)$, a sub-case in which we can relate $\FSP$ to random $\MQ$;
+\item the \emph{orthogonal case} $m=n$, $G=\eta$, where $\V_G=\Orth(n,\eta)$ and the problem
+reads ``find an orthogonal matrix in a given affine space''.
+\end{itemize}
+
+\paragraph{Key generation.} Sample $Z\leftarrow\V_G$ uniformly, expand $H$ from a public
+seed, and publish $y=H\vect(Z)$. Uniform sampling from $\V_G$ is done row by row: row $i$ is
+drawn uniformly from the affine space $\{x: x\cdot z_j=G_{ij},\,j<i\}$ and accepted if
+$x\cdot x=G_{ii}$ and $x\notin\langle z_1,\dots,z_{i-1}\rangle$. By Theorem~\ref{thm:witt}
+the number of completions of a partial frame depends only on its Gram matrix, so the output is
+exactly uniform; each row costs about $q$ trials. With $G=\eta$ and $m=n$ the same procedure
+samples $\Orth(n,\eta)$ uniformly.
+
+\section{Hardness and algebraic structure}\label{sec:hard}
+
+\begin{theorem}[NP-completeness]\label{thm:np}
+There is a polynomial-time reduction from $\MQ(m,d,q)$ to $\FSP$ with $m$ rows, $n=2(d+1+m)$,
+the split form and $G=0$, which maps solutions bijectively. In particular the decision
+version of $\FSP$ is NP-complete, already for isotropic frames.
+\end{theorem}
+\begin{proof}
+Let $p_i(t)=tS_it\T+\ell_it\T+c_i$, $i=1,\dots,m$, with $t\in\Fq^d$. Define
+\[
+z_i(t)=\bigl(\,\underbrace{t,\ 1,\ e_i}_{u_i}\ \big|\ \underbrace{tS_i\T+\ell_i,\ c_i,\ 0}_{v_i}\,\bigr)\in\Fq^{2(d+1+m)},
+\]
+where $e_i$ is the $i$-th unit vector of $\Fq^m$. The set $\{Z(t):t\in\Fq^d\}$ is an affine
+space of dimension $d$, described by a public pair $(H,y)$. In the split form,
+$z_i\cdot z_j=u_iv_j\T+v_iu_j\T=p_j(t)+p_i(t)$, since the block $e_i$ meets only zeros. Hence
+$\Gram(Z(t))=0$ iff $2p_i(t)=0$ for all $i$, iff $t$ solves the $\MQ$ instance ($q$ is odd).
+The blocks $e_i$ make $Z(t)$ of rank $m$ for every $t$. Membership in NP is clear.
+\end{proof}
+
+The reduction lands on $G=0$: finding a point of the 2T constraint surface compatible with a
+gauge fixing is as hard as solving arbitrary quadratic systems. It produces structured
+$H$; the next two results address random $H$.
+
+\begin{theorem}[Regularity in the 2T regime]\label{thm:reg}
+Let $X_0=\{Z\in\Fbar^{m\times n}: Z\eta Z\T=0\}$.
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=1pt]
+\item If $n\ge 2m$ then $\dim X_0=mn-M$, so the $M$ quadrics $z_i\cdot z_j$ form a regular
+sequence. For a generic linear subspace $\Lambda\subseteq\Fbar^{m\times n}$ of dimension
+$M$ their restrictions to $\Lambda$ form a regular sequence of $M$ quadrics in $M$
+variables: the Hilbert series of the quotient is $(1+z)^M$, the top-degree part of an $\FSP$
+instance with $D=M$ has no non-trivial zero, the degree of regularity is $M+1$, and the
+instance has exactly $2^M$ solutions over $\Fbar$ counted with multiplicity.
+\item If $m=n\ge2$ then $\dim X_0>mn-M$. The quadrics are not a regular sequence, the
+top-degree part of every instance with $D=M$ has non-trivial zeros, and the number of
+solutions over $\Fbar$ is strictly smaller than $2^M$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Stratify $X_0$ by $k=\rk Z$. The row space of $Z$ is a totally isotropic $k$-space $U$, which
+varies in the isotropic Grassmannian of dimension $k(n-k)-k(k+1)/2$ (for $k\le n/2$), and $Z$
+is a surjection $\Fbar^m\to U$, contributing $mk$. So the stratum has dimension
+$f(k)=k(n+m)-(3k^2+k)/2$, and $f(k)-f(k-1)=n+m-3k+1$.
+(a) For $n\ge2m$ and $k\le m$ this difference is positive, hence $\dim X_0=f(m)=mn-M$. In a
+polynomial ring, $M$ homogeneous polynomials cutting out a variety of codimension $M$ form a
+regular sequence. Projectively $\dim\mathbb P(X_0)+\dim\mathbb P(\Lambda)=mn-2<mn-1$, so a
+generic $\Lambda$ misses $\mathbb P(X_0)$; then the restricted quadrics have only the trivial
+common zero and are a regular sequence in $M$ variables, with Hilbert series
+$(1-z^2)^M/(1-z)^M$. The remaining statements are standard consequences (B\'ezout; no solutions at
+infinity).
+(b) For $m=n$ only $k\le\lfloor n/2\rfloor$ occurs and
+$f(\lfloor n/2\rfloor)>n(n-1)/2=mn-M$: for even $n$ the left side is $5n^2/8-n/4$, for odd $n$
+it is $(n-1)(5n+1)/8$. Then every $M$-dimensional $\Lambda$ meets $X_0$ in positive dimension.
+\end{proof}
+
+Part~(b) is the algebraic shadow of the fact that $\Orth(n)$ is a variety of small degree:
+$\deg\SO(n)$ is far below the B\'ezout number $2^{n(n+1)/2}$~\cite{degso}, and the ideal
+contains the additional quadrics $Z\T\eta^{-1}Z=\eta^{-1}$, which are not in the linear span of
+the defining ones. The orthogonal case offers the smallest keys but is algebraically
+degenerate; we therefore instantiate in the 2T regime. ``Generic'' in~(a) excludes a proper
+closed set of subspaces; for concrete random instances over small fields we verify the
+Hilbert function experimentally (Section~\ref{sec:exp}).
+
+\begin{proposition}[Wide frames are random $\MQ$]\label{prop:avg}
+Let $Z_0,K_1,\dots,K_D$ be uniform in $\Fq^{m\times n}$, let $N=m(D+1)$ and $n\ge2N$. Then the
+coefficient vector of the system $\Gram(Z_0+\sum_at_aK_a)=G$ is within statistical distance
+$2N\,q^{-(n-2N)/2}$ of that of a uniformly random system of $M$ quadratic polynomials in $D$
+variables. Moreover a uniformly random $\MQ(M,D,q)$ instance can be mapped in polynomial
+time to an $\FSP$ instance with the same solutions whose distribution is within the same
+distance of the above.
+\end{proposition}
+\begin{proof}[Proof sketch]
+The coefficients are determined by the Gram matrix $\Gamma\in\mathrm{Sym}_N$ of the $N$ rows of
+$Z_0,K_1,\dots,K_D$. Draw these rows one at a time. Given $k-1$ linearly independent earlier
+rows spanning $U$ (dependence has probability at most $q^{k-1-n}$), the inner products of the
+$k$-th row $x$ with them are exactly uniform, and conditionally $x$ is uniform on a coset of
+$U^\perp$, on which $x\cdot x$ is a quadratic polynomial whose quadratic part has rank at
+least $n-2(k-1)$. Such a polynomial takes each value with probability
+$q^{-1}\pm q^{-(n-2k+2)/2}$. Summing over $k\le N$ shows that $\Gamma$ is close to uniform.
+Writing $t_0=1$ and indexing rows by $(i,a)$, the coefficient of $t_at_b$ in the $(i,j)$
+equation is $\Gamma_{(i,a),(j,b)}+\Gamma_{(i,b),(j,a)}$ (one term if $a=b$); distinct
+coefficients involve disjoint sets of entries of $\Gamma$, so the map from $\Gamma$ to
+coefficients is linear and onto, and sends the uniform distribution to the uniform
+distribution. For the converse, pick $\Gamma$ uniformly in the fibre over the given coefficients and
+realise it by rows using the sampler of Section~\ref{sec:fsp}, which succeeds since a
+non-degenerate $N$-dimensional quadratic space embeds in the split space of dimension $n\ge2N$.
+\end{proof}
+
+Thus in the wide regime average-case $\FSP$ \emph{is} average-case $\MQ$ in another
+presentation. The regime of practical interest is the compact end $n\approx2m$, where the
+quadrics are far from independent and Proposition~\ref{prop:avg} does not apply.
+
+\begin{definition}[$\FSP$ assumption, 2T regime]\label{ass}
+For $n\ge2m$, $r=mn-M$, uniform $H$ and uniform $Z\in\V_G$, no efficient algorithm finds, given
+$(H,H\vect(Z))$, some $Z'\in\V_G$ with $H\vect(Z')=H\vect(Z)$ with non-negligible probability.
+\end{definition}
+
+\section{An isometry-masked proof of knowledge}\label{sec:zk}
+
+Let $\Com$ be a commitment scheme (a hash with a salt in the implementation). One round of
+the protocol is shown in Figure~\ref{fig:prot}. The mask $B$ is expanded from a seed with the sampler
+of Section~\ref{sec:fsp}; $R'$ is expanded from a second seed.
+
+\begin{figure}[h]\centering\small
+\fbox{\begin{minipage}{0.95\linewidth}
+\textbf{Public:} $(\eta,G,H,y)$.\quad \textbf{Prover's witness:} $Z\in\V_G$ with $H\vect(Z)=y$.
+\begin{enumerate}[leftmargin=*,itemsep=0pt,topsep=3pt]
+\item $P$ samples $B\leftarrow\Orth(n,\eta)$ and $R'\leftarrow\Fq^{m\times n}$, sets
+$R=R'B^{-1}$, $Z'=ZB$, and sends $c_1=\Com(B,\,H\vect(R))$, $c_2=\Com(R',\,Z')$.
+\item $V$ sends $\alpha\leftarrow\Fq$.
+\item $P$ sends $W=R'+\alpha Z'$.
+\item $V$ sends $b\leftarrow\{0,1\}$.
+\item If $b=0$: $P$ opens $B$. $V$ accepts iff $c_1=\Com\bigl(B,\ H\vect(WB^{-1})-\alpha y\bigr)$.\\
+If $b=1$: $P$ opens $R',Z'$. $V$ accepts iff $Z'\in\V_G$, $c_2=\Com(R',Z')$ and $W=R'+\alpha Z'$.
+\end{enumerate}
+\end{minipage}}
+\caption{One round of the isometry-masked identification protocol.}\label{fig:prot}
+\end{figure}
+
+The quadratic statement $\Gram(Z)=G$ is never arithmetised: it is carried across the mask
+by $\Gram(ZB)=\Gram(Z)$ and checked in the clear on $Z'$. The linear statement is checked on
+the other branch, after unmasking by $B^{-1}$. This is the division of labour of Stern's
+protocol, with Witt's theorem in the role played there by the transitivity of $S_n$ on words
+of fixed weight.
+
+\begin{theorem}\label{thm:zk}
+The protocol of Figure~\ref{fig:prot} has perfect completeness. If\/ $\Com$ is binding, it is
+4-special sound: from accepting transcripts for $(\alpha,0),(\alpha,1),(\alpha',0),(\alpha',1)$
+with $\alpha\ne\alpha'$ and a common first message one computes a witness; hence the
+soundness error is $(q+1)/2q$. If\/ $\Com$ is hiding, it is honest-verifier zero knowledge, and
+the simulation is perfect up to the hiding of\/ $\Com$.
+\end{theorem}
+\begin{proof}
+\emph{Completeness.} $WB^{-1}=R+\alpha Z$, so $H\vect(WB^{-1})-\alpha y=H\vect(R)$; and
+$Z'=ZB\in\V_G$.
+
+\emph{Soundness.} The two $b=1$ transcripts open $c_2$; by binding they contain the same
+$(R',Z')$, with $Z'\in\V_G$, and $W_\alpha=R'+\alpha Z'$, $W_{\alpha'}=R'+\alpha'Z'$. (The
+message $W_\alpha$ is sent before $b$, so it is common to $(\alpha,0)$ and $(\alpha,1)$.)
+The two $b=0$ transcripts open $c_1$ to the same $B$ and the same vector
+$H\vect(W_\alpha B^{-1})-\alpha y=H\vect(W_{\alpha'}B^{-1})-\alpha'y$. Subtracting,
+$(\alpha-\alpha')\,H\vect(Z'B^{-1})=(\alpha-\alpha')\,y$. Thus $\hat Z=Z'B^{-1}$ satisfies
+$H\vect(\hat Z)=y$ and, $B^{-1}$ being an isometry, $\hat Z\in\V_G$. A prover who, for some
+first message, answers more than $q+1$ of the $2q$ challenges $(\alpha,b)$ answers both
+values of $b$ for at least two values of $\alpha$, which gives the error bound by the usual
+argument for $q2$-identification schemes~\cite{ssh,mqdss}.
+
+\emph{Zero knowledge.} Given $(\alpha,b)$, the simulator does the following. For $b=0$: sample $B$
+and a uniform $W$, set $c_1=\Com(B,H\vect(WB^{-1})-\alpha y)$ and let $c_2$ be a commitment to a
+dummy. In the real protocol $W=(R+\alpha Z)B$ with $R=R'B^{-1}$ uniform and independent of
+$B$, so $(B,W)$ is uniform, as simulated. For $b=1$: sample $R'$ uniformly and $Z'$ uniformly
+from $\V_G$ (which needs only the public $G$), set $c_2=\Com(R',Z')$, $W=R'+\alpha Z'$ and $c_1$
+a dummy commitment. In the real protocol $Z'=ZB$ is uniform in $\V_G$ by
+Proposition~\ref{prop:witt} and independent of $R'$.
+\end{proof}
+
+\begin{remark}[Proving linear relations]
+Every additional public linear relation on the entries of $Z$ is absorbed into $(H,y)$ at no
+cost. The same protocol therefore proves, for instance, that two public syndromes under
+different matrices $H,H'$ belong to the same hidden frame (``two shadows of one parent''), or that a
+frame with public Gram matrix satisfies given linear constraints.
+\end{remark}
+
+\section{Signature and parameters}\label{sec:sig}
+
+Applying the Fiat--Shamir transform for five-pass protocols~\cite{mqdss} to $\tau$ parallel
+rounds gives a signature scheme: $h_0$ hashes the message, the public key, a salt and all
+$(c_1,c_2)$ and yields $\alpha_1,\dots,\alpha_\tau$; $h_1$ hashes $h_0$ and all $W_i$ and
+yields $b_1,\dots,b_\tau$. Per round the signature contains one seed, one matrix in
+$\Fq^{m\times n}$ ($W_i$ if $b_i=0$, $Z'_i$ if $b_i=1$; in the latter case the verifier
+recomputes $W_i$) and the commitment the verifier cannot recompute. Following Kales and
+Zaverucha~\cite{kz}, $\tau$ must satisfy
+$\min_{\tau^*}\{1/\Pr[\mathrm{Bin}(\tau,1/q)\ge\tau^*]+2^{\tau-\tau^*}\}\ge2^{\lambda}$, which
+for $\lambda=128$ gives $\tau=184$ at $q=31$ and $\tau=156$ at $q=251$.
+
+Table~\ref{tab:par} lists illustrative parameter sets in the 2T regime with $D=M$ and
+isotropic $G=0$ in the split form, with the attack estimates of
+Section~\ref{sec:attacks}. With $\lceil\log_2q\rceil$ bits per element, 128-bit seeds and
+256-bit hashes, the signature has $96+\tau\,(48+\lceil mn\lceil\log_2 q\rceil/8\rceil)$ bytes;
+the public key is a seed and $y\in\Fq^{r}$.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}rrrrrrrrrr@{}}\toprule
+$q$&$m$&$n$&$M{=}D$&direct&row-fixing&exhaustive&$\tau$&$|\mathrm{sig}|$ (B)&$|\mathrm{pk}|$ (B)\\\midrule
+7&12&24&78&166&144&219&250&39\,096&95\\
+13&11&22&66&159&142&244&212&35\,924&104\\
+31&10&20&55&148&148&273&184&31\,928&107\\
+127&9&18&45&134&159&315&162&30\,876&119\\
+251&9&18&45&137&176&359&156&32\,856&133\\\bottomrule
+\end{tabular}
+\caption{Illustrative parameters (not for deployment). Attack columns are $\log_2$ of
+estimated field multiplications; for each $q$ the set minimises signature size subject to all
+estimates being at least $128$.}\label{tab:par}
+\end{table}
+
+For comparison, MQDSS and PKP-DSS signatures at the same nominal level are in the range of
+roughly 20--30\,kB before the round increase required by~\cite{kz}, and recent
+MPC-in-the-head signatures are several times smaller. The isometry mask costs a full
+$m\times n$ matrix per round, whereas polar-form splitting~\cite{ssh} costs vectors of
+length $D$; here $mn\approx4D$. We see no reason to prefer the present signature in
+practice. Two compressions are possible and not implemented: $Z'\in\V_G$ can be sent with
+$mn-M$ elements, and the unopened commitments can be batched.
+
+\section{Cryptanalysis}\label{sec:attacks}
+
+We consider an instance with $D=M$ in the 2T regime.
+
+\paragraph{Exhaustive search} over $t\in\Fq^D$ costs $q^{M}$.
+
+\paragraph{Direct algebraic attack.} By Theorem~\ref{thm:reg}(a) the system behaves, with
+respect to the degree reached by Gr\"obner-basis and XL algorithms, as a generic system of
+$M$ quadrics in $M$ unknowns. We estimate the hybrid approach~\cite{bfp} by
+$\min_g q^{g}\cdot3\binom{M-g+d}{d}^2\binom{M-g+2}{2}$, with $d$ the index of the first
+non-positive coefficient of $(1-z^2)^M/(1-z)^{M-g}$~\cite{bfs}. This assumes that the
+system stays semi-regular after specialising $g$ variables, which we have not proved for
+$\FSP$, and it ignores field equations, which matter for very small $q$.
+
+\paragraph{Row-fixing attack.} The Gram structure gives the attacker more than a generic
+hybrid step. Guess the first row $x=z_1$ of the secret: there are about $q^{n-1}$ candidates
+with $x\cdot x=G_{11}$. A correct guess yields $n$ linear equations $z_1(t)=x$ on $t$,
+\emph{and} turns the $m-1$ quadratic equations $x\cdot z_i(t)=G_{1i}$ into linear ones.
+Fixing $k$ rows costs about $q^{\,kn-k(k+1)/2}$ guesses, yields $kn+k(m-k)$ linear equations,
+and leaves $(m-k)(m-k+1)/2$ quadrics in $\max(0,\,D-kn-k(m-k))$ unknowns. For $n\ge D$ this
+is no better than exhaustive search, but in the compact regime $n<D$ it is the best
+attack we know for small $q$ (Table~\ref{tab:par}). A toy run is reported in
+Section~\ref{sec:exp}. The same remark applies to guessing any combination
+$\lambda Z$ of rows. The corresponding forms $Z\mapsto(\lambda Z)\cdot(\lambda Z)$ have rank
+$n$ on $\Fq^{m\times n}$, hence rank at most $n<D$ on the solution space, so the
+attack is the constructive side of a low-rank property of the system. Whether MinRank-type
+techniques can exploit the forms of rank $n<D$ without guessing is the main open question.
+
+\paragraph{The orthogonal case.} For $m=n$ the estimate above does not apply:
+by Theorem~\ref{thm:reg}(b) the system is not regular, the ideal contains $n(n+1)/2-1$
+further independent quadrics $Z\T\eta^{-1}Z=\eta^{-1}$, and on each component of the group
+the relations between complementary minors give equations of degree $\lceil n/2\rceil$.
+Row-fixing is also more effective (each fixed row removes $n+(n-k)$ unknowns). A rough
+count with $n=9$, $q=31$ already gives costs below $2^{100}$. We do not propose parameters
+for this case.
+
+\paragraph{Collisions.} A commitment $Z\mapsto H\vect(Z)$ on $\V_G$ with $r<mn-M$ would be
+statistically hiding by the leftover hash lemma, but its binding needs the hardness of
+finding $Z\ne Z'$ in $\V_G$ with $H\vect(Z-Z')=0$, which is weaker than $\FSP$. In the
+orthogonal case $Z'=ZB$ and $Z'-Z=Z(B-I)$; the differences with $\rk(B-I)=k$ form a family of
+dimension $2nk-k(k+1)$, so collisions of rank-$k$ difference exist as soon as
+$2nk-k(k+1)\ge r$, and finding them is a structured MinRank problem that is trivial for
+$k=1$ (bilinear in $2n$ unknowns) when $r\le 2n-2$. We leave commitments from $\FSP$, which were
+the original motivation, as an open problem with this necessary condition.
+
+\paragraph{Quantum attacks.} We know of nothing beyond Grover search on the guessing steps.
+The protocol's security in the quantum random-oracle model is not analysed.
+
+\section{Implementation and experiments}\label{sec:exp}
+
+A reference implementation in Python (field arithmetic, uniform frame and isometry
+samplers, the signature scheme, and the experiment scripts) accompanies this paper. It is not
+constant time and is meant for reproducing the claims. Experiments E1--E4 are reproducible from fixed seeds.
+
+\paragraph{E1: fibre structure.} For the split form with $(q,n,m)=(3,4,2)$ we enumerate
+$\Orth(4,\eta)$ (order $1152$) and all $3^8$ matrices: the full-rank frames fall into $27$ Gram
+classes and each class is a single orbit, as Proposition~\ref{prop:witt} states; the isotropic
+class has $384$ elements, matching Lemma~\ref{lem:count}. The same holds for the
+Euclidean form with $(q,n)=(5,3)$ and $m\in\{2,3\}$ ($|\Orth|=240$; $112$ and $6200$ classes).
+The seed-expanded sampler hits all $1152$ isometries with a $\chi^2$ statistic of $1162.7$ on
+$1151$ degrees of freedom. Proposition~\ref{prop:casimir} is checked on random inputs.
+
+\paragraph{E2: reduction.} The map of Theorem~\ref{thm:np} is checked exhaustively on $80$
+random $\MQ$ instances with $(q,m,d)\in\{(3,2,3),(5,3,2),(7,2,2),(5,4,3)\}$: for all
+$4520$ points $t$, $\Gram(Z(t))_{ij}=p_i(t)+p_j(t)$ and $\rk Z(t)=m$.
+
+\paragraph{E3: Hilbert functions.} \input{e3table.tex}
+
+\paragraph{E4: row-fixing.} On an isotropic instance with $(q,m,n)=(3,4,8)$, $D=M=10$,
+exhaustive search examines $3^{10}=59\,049$ candidates and finds the unique solution. Row-fixing
+examines $2240$ isotropic guesses for the first row, of which $700$ pass the linear
+consistency test, and returns the same solution.
+
+\paragraph{E5: signature.} The scheme passes completeness and tamper tests for isotropic,
+Stiefel ($G=I$, $m<n$) and orthogonal instances. Signatures made with a frame of the right
+Gram matrix but the wrong syndrome are rejected.
+
+\section{Discussion and open problems}\label{sec:concl}
+
+The 2T picture, read as ``constraint surface plus gauge fixing'', yields a well-defined
+hard problem with a clean structure theory: Witt's theorem makes the isometry group a
+perfect mask, the Witt-index bound $m\le n/2$ is exactly the condition under which we can prove
+that the constraint surface is a complete intersection, and the split form is where arbitrary
+quadratic systems embed. What it does not yield, at present, is an efficiency advantage.
+We list what we consider the natural next steps.
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \emph{Cryptanalysis of the compact regime.} Can the forms of rank $n<D$ be exploited by
+MinRank-type or Kipnis--Shamir-type techniques? Does the system remain semi-regular
+after specialisation? Is there a reduction from a standard problem for $n=2m$?
+\item \emph{Using the left action.} For $G=0$ the constraint surface is $\GL_m$-invariant, so
+only the isotropic \emph{subspace} is gauge invariant. A protocol that masks with both
+actions could send the subspace in a normal form and shrink responses.
+\item \emph{Smaller proofs.} MPC-in-the-head with a shared isometry, or a protocol with
+soundness error $1/q$, would change the size picture.
+\item \emph{Commitments.} Determine the true cost of the rank-$k$ difference attack of
+Section~\ref{sec:attacks}, and whether a binding and hiding commitment with a
+zero-knowledge opening can be based on $\FSP$.
+\item \emph{The orthogonal case.} Quantify the degree drop and decide whether ``an orthogonal
+matrix in an affine space'' admits secure parameters with its much smaller keys.
+\end{enumerate}
+
+\paragraph{Reproducibility.} The reference implementation and all experiment scripts
+(\texttt{e1\_structure}, \texttt{e2\_reduction}, \texttt{e3\_regularity},
+\texttt{e4\_rowfix\_attack}, \texttt{e5\_estimator}, \texttt{test\_protocol}) are available from the author.
+
+\paragraph{Acknowledgements.} \DISCLOSURE
+
+\begin{thebibliography}{99}\small
+\bibitem{egoc} nzengi, \emph{2t-egoc-rs: post-quantum commitment schemes inspired by two-time physics}, software repository and design documents, \url{https://github.com/nzengi/2t-egoc-rs}, 2026.
+\bibitem{bars-survey} I.~Bars, Survey of two-time physics, \emph{Class.\ Quantum Grav.}\ 18 (2001), 3113--3130.
+\bibitem{bars-gauged} I.~Bars, C.~Deliduman, O.~Andreev, Gauged duality, conformal symmetry, and spacetime with two times, \emph{Phys.\ Rev.\ D} 58 (1998), 066004.
+\bibitem{howe} R.~Howe, Remarks on classical invariant theory, \emph{Trans.\ Amer.\ Math.\ Soc.}\ 313 (1989), 539--570.
+\bibitem{artin} E.~Artin, \emph{Geometric Algebra}, Interscience, 1957.
+\bibitem{shamir-pkp} A.~Shamir, An efficient identification scheme based on permuted kernels, in \emph{CRYPTO~'89}, LNCS 435, Springer, 1990, 606--609.
+\bibitem{stern} J.~Stern, A new identification scheme based on syndrome decoding, in \emph{CRYPTO~'93}, LNCS 773, Springer, 1994, 13--21.
+\bibitem{ssh} K.~Sakumoto, T.~Shirai, H.~Hiwatari, Public-key identification schemes based on multivariate quadratic polynomials, in \emph{CRYPTO 2011}, LNCS 6841, Springer, 2011, 706--723.
+\bibitem{mqdss} M.-S.~Chen, A.~H\"ulsing, J.~Rijneveld, S.~Samardjiska, P.~Schwabe, From 5-pass MQ-based identification to MQ-based signatures, in \emph{ASIACRYPT 2016}, LNCS 10032, Springer, 2016, 135--165.
+\bibitem{pkpdss} W.~Beullens, J.-C.~Faug\`ere, E.~Koussa, G.~Macario-Rat, J.~Patarin, L.~Perret, PKP-based signature scheme, in \emph{INDOCRYPT 2019}, LNCS 11898, Springer, 2019, 3--22.
+\bibitem{kz} D.~Kales, G.~Zaverucha, An attack on some signature schemes constructed from five-pass identification schemes, in \emph{CANS 2020}, LNCS 12579, Springer, 2020, 3--22.
+\bibitem{meds} T.~Chou, R.~Niederhagen, E.~Persichetti, T.~H.~Randrianarisoa, K.~Reijnders, S.~Samardjiska, M.~Trimoska, Take your MEDS: digital signatures from matrix code equivalence, in \emph{AFRICACRYPT 2023}, LNCS 14064, Springer, 2023, 28--52.
+\bibitem{lip} L.~Ducas, W.~van Woerden, On the lattice isomorphism problem, quadratic forms, remarkable lattices, and cryptography, in \emph{EUROCRYPT 2022}, LNCS 13277, Springer, 2022, 643--673.
+\bibitem{dfg} G.~D'Alconzo, A.~Flamini, A.~Gangemi, Non-interactive commitment from non-transitive group actions, in \emph{ASIACRYPT 2023}, LNCS 14444, Springer, 2023, 222--252.
+\bibitem{gmpt} V.~Gilchrist, L.~Marco, C.~Petit, G.~Tang, Solving the tensor isomorphism problem for special orbits with low rank points: cryptanalysis and repair of an Asiacrypt 2023 commitment scheme, in \emph{CRYPTO 2024}, LNCS 14920, Springer, 2024.
+\bibitem{gj} M.~R.~Garey, D.~S.~Johnson, \emph{Computers and Intractability: A Guide to the Theory of NP-Completeness}, W.~H.~Freeman, 1979.
+\bibitem{bfs} M.~Bardet, J.-C.~Faug\`ere, B.~Salvy, On the complexity of Gr\"obner basis computation of semi-regular overdetermined algebraic equations, in \emph{Proc.\ ICPSS}, 2004, 71--74.
+\bibitem{bfp} L.~Bettale, J.-C.~Faug\`ere, L.~Perret, Hybrid approach for solving multivariate systems over finite fields, \emph{J.\ Math.\ Cryptol.}\ 3 (2009), 177--197.
+\bibitem{degso} M.~Brandt, J.~Bruce, T.~Brysiewicz, R.~Krone, E.~Robeva, The degree of $\SO(n)$, in \emph{Combinatorial Algebraic Geometry}, Fields Inst.\ Commun.\ 80, Springer, 2017, 229--246.
+\end{thebibliography}
+\end{document}

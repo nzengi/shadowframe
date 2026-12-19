@@ -1,0 +1,23 @@
+For random instances over $\F_{31}$ we compute the Hilbert function $\mathrm{HF}(d)$ of the
+quotient by the top-degree parts of the $M$ equations in $D=M$ unknowns (ranks of Macaulay
+matrices), next to a uniformly random quadratic system of the same shape. The results
+(Table~\ref{tab:hf}) agree with Theorem~\ref{thm:reg}: in the 2T regime the Hilbert function is
+$\binom Md$ in every degree computed, exactly as for random systems; for $m=n$ and for
+$(m,n)=(3,4)$ it stabilises at a positive value, which means that the top-degree part has
+non-trivial zeros.
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llrl@{}}\toprule
+case&form&$M$&$\mathrm{HF}(0),\mathrm{HF}(1),\dots$\\\midrule
+$m=2,n=4$&split&3&$1,3,3,1,0$\\
+$m=3,n=6$&split&6&$1,6,15,20,15,6,1,0$\\
+$m=3,n=7$&Euclidean&6&$1,6,15,20,15,6,1,0$\\
+$m=4,n=8$&split&10&$1,10,45,120,210,252$ \ (computed to $d=5$)\\
+$m=4,n=9$&Euclidean&10&$1,10,45,120,210,252$ \ (computed to $d=5$)\\
+random $\MQ$&&3, 6, 10&identical to the rows above\\\midrule
+$m=n=3$&Euclidean&6&$1,6,15,20,\mathbf{18},18,18,18,18,18$\\
+$m=n=4$&Euclidean&10&$1,10,45,120,210,\mathbf{258}$ \ (computed to $d=5$)\\
+$m=3,n=4$&Euclidean&6&$1,6,15,20,15,\mathbf{12},12,12,12,12$\\\bottomrule
+\end{tabular}
+\caption{Hilbert functions of the top-degree parts. Bold: first deviation from
+$\binom Md$.}\label{tab:hf}
+\end{table}

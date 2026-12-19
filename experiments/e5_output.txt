@@ -1,0 +1,21 @@
+sanity: dreg(M,M) = M+1 : True
+  Kales-Zaverucha rounds for 128 bits, q=7: 250
+  Kales-Zaverucha rounds for 128 bits, q=31: 184
+  Kales-Zaverucha rounds for 128 bits, q=127: 162
+  Kales-Zaverucha rounds for 128 bits, q=251: 156
+
+smallest signatures with min(attack) >= 128 bits, 2T regime n >= 2m:
+ q    m   n   M=D  direct rowfix(k) exhaust  rounds  |sig| B  |pk| B
+  7   12  24    78   165.6  144.0(1)   219.0    250    39096     95
+ 13   11  22    66   159.1  142.2(1)   244.2    212    35924    104
+ 31   10  20    55   147.7  148.1(1)   272.5    184    31928    107
+127    9  18    45   134.3  158.9(1)   314.5    162    30876    119
+251    9  18    45   137.3  175.6(1)   358.7    156    32856    133
+
+fixed illustrative sets:
+  m=10 n=20 q=31: direct 147.7, rowfix 148.1 (k=1), exhaustive 272.5, rounds 184, sig 31928 B, pk 107 B
+  m=11 n=22 q=31: direct 173.4, rowfix 168.6 (k=1), exhaustive 327.0, rounds 184, sig 36896 B, pk 126 B
+  m=12 n=24 q=31: direct 203.4, rowfix 193.8 (k=1), exhaustive 386.4, rounds 184, sig 42048 B, pk 148 B
+  m=10 n=26 q=31: direct 147.7, rowfix 164.3 (k=1), exhaustive 272.5, rounds 184, sig 38920 B, pk 145 B
+  m=9 n=18 q=251: direct 137.3, rowfix 175.6 (k=1), exhaustive 358.7, rounds 156, sig 32856 B, pk 133 B
+  m=10 n=20 q=251: direct 162.5, rowfix 205.7 (k=1), exhaustive 438.4, rounds 156, sig 38784 B, pk 161 B
