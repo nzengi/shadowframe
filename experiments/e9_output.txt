@@ -1,0 +1,4 @@
+q=31 m=5 n=10, row syndromes of length 7 (D = mk = 15, M = 15): 5/5 instances solved, 0.00s each
+q=251 m=9 n=18, row syndromes of length 13 (D = mk = 45, M = 45): 5/5 instances solved, 0.08s each
+q=251 m=10 n=20, row syndromes of length 14 (D = mk = 60, M = 55): 5/5 instances solved, 0.10s each
+row-wise syndromes are solved by completing the square  OK

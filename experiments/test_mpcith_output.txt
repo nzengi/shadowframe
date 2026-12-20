@@ -1,0 +1,8 @@
+seed tree OK
+compact frame encoding OK (59/60 frames encodable in one of the two charts)
+isotropic m=2 n=4          q=31 m=2 n=4 N=8 rounds=6 compact=True |sig|=660B  sign 0.0s verify 0.0s  OK
+isotropic m=4 n=8          q=31 m=4 n=8 N=16 rounds=4 compact=True |sig|=700B  sign 0.2s verify 0.1s  OK
+isotropic m=3 n=8 (n>2m)   q=31 m=3 n=8 N=8 rounds=4 compact=False |sig|=608B  sign 0.1s verify 0.1s  OK
+Stiefel m=3 n=7            q=31 m=3 n=7 N=8 rounds=4 compact=False |sig|=584B  sign 0.1s verify 0.1s  OK
+HVZK check: 96 cells, chi2 real 112.3, simulated 86.3 (dof 95)
+all shared-isometry tests passed

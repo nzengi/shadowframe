@@ -37,7 +37,7 @@
 
 \title{\textbf{Two-Time Shadows over Finite Fields:\\ the Frame Syndrome Problem and\\ Isometry-Masked Zero-Knowledge Proofs}}
 \author{\AUTHORNAME\\[2pt] {\small \AUTHORAFFIL}\\ {\small\texttt{\AUTHOREMAIL}}}
-\date{December 2026 (version 2)}
+\date{December 2026 (version 3)}
 
 \input{author.tex}
 
@@ -66,11 +66,16 @@ algebraic attacks behave as on generic quadratic systems, while outside this reg
 average-case problem is statistically equivalent to random $\MQ$.
 On top of $\FSP$ we give a five-pass, isometry-masked zero-knowledge proof of knowledge with
 soundness error $(q+1)/2q$ that uses no multiplication gadget, and the resulting
-Fiat--Shamir signature. We describe a structural ``row-fixing'' attack, give cost estimates,
-and report a reference implementation whose experiments confirm every structural claim at
-small sizes. The signature is not size-competitive (about $31$\,kB at an estimated
-128-bit level); the contribution is the problem, its structure theory and the masking
-technique. All security estimates concern a new problem and are offered for cryptanalysis.
+Fiat--Shamir signature. A second protocol splits the isometry multiplicatively among $N$
+parties ``in the head'' and has soundness error $1/q+1/N-1/qN$; it halves the signature,
+from about $32$\,kB to about $16$\,kB at an estimated 128-bit level. We describe two
+structural attacks, \emph{row fixing} and a \emph{Lagrangian guess} that uses the fact that the
+row space of an isotropic frame with $n=2m$ is a maximal isotropic subspace, show that a row-wise
+structured syndrome makes the problem easy, give cost estimates, and report a reference
+implementation whose experiments confirm every structural claim at small sizes. The
+signatures are not size-competitive; the contribution is the problem, its structure theory
+and the masking technique. All security estimates concern a new problem and are offered for
+cryptanalysis.
 \end{abstract}
 
 \section{Introduction}
@@ -117,17 +122,21 @@ statistical equivalence with random $\MQ$ for wide frames (Proposition~\ref{prop
 \item \textbf{An isometry-masked proof of knowledge} (Section~\ref{sec:zk}) with perfect
 completeness, 4-special soundness and honest-verifier zero knowledge
 (Theorem~\ref{thm:zk}), and its Fiat--Shamir signature (Section~\ref{sec:sig}).
+\item \textbf{A shared-isometry proof} (Section~\ref{sec:shared}): the mask is a product of $N$
+isometries of which $N-1$ are opened; the soundness error is $1/q+1/N-1/qN$
+(Theorem~\ref{thm:shared}) and the signature is about half as large.
 \item \textbf{Cryptanalysis and experiments} (Sections~\ref{sec:attacks}--\ref{sec:exp}): a row-fixing attack that
-exploits the Gram structure, cost estimates, and a reference implementation that checks
-the structural claims exhaustively at toy sizes.
+exploits the Gram structure, a Lagrangian-guess attack specific to $n=2m$, a polynomial-time
+algorithm for row-wise structured syndromes, cost estimates, and a reference implementation that checks
+the structural claims at toy sizes.
 \end{enumerate}
 
 \paragraph{What this paper does not claim.}
 $\FSP$ is a new problem. Outside the wide regime of Proposition~\ref{prop:avg} its
 average-case hardness is a conjecture supported only by the analysis given here. The
-parameters in Section~\ref{sec:sig} are illustrative and must not be deployed. The
-signature is larger than MQ- and PKP-based signatures of the same generation
-\cite{mqdss,pkpdss}. No claim is made about the security of any version of EGOC.
+parameters in Sections~\ref{sec:sig} and~\ref{sec:shared} are illustrative and must not be
+deployed. Both signatures are larger than current MQ- and PKP-based signatures
+\cite{perk,mqom}. No claim is made about the security of any version of EGOC.
 
 \paragraph{Related work.}
 PKP~\cite{shamir-pkp,pkpdss} asks for a permutation of a known vector lying in a known kernel;
@@ -135,7 +144,10 @@ Stern's protocol~\cite{stern} masks a low-weight word by a permutation. $\FSP$ r
 permutation group by $\Orth(n,\eta)$ and the weight by the Gram matrix. Identification from
 $\MQ$ was introduced by Sakumoto, Shirai and Hiwatari~\cite{ssh}, who split the secret
 additively using the polar form; our protocol instead masks multiplicatively by an isometry,
-which is possible because the quadratic map is a Gram map. Quadratic forms and isometries are
+which is possible because the quadratic map is a Gram map. Splitting a secret permutation
+into a product of permutations held by virtual parties is due to Bidoux and Gaborit~\cite{bg}
+and Feneuil, Joux and Rivain~\cite{fjr}, within the MPC-in-the-head
+paradigm~\cite{ikos,kkw}; Section~\ref{sec:shared} does the same with isometries. Quadratic forms and isometries are
 also central to the Lattice Isomorphism Problem~\cite{lip}, where the Gram matrix is the
 public key; there the hard problem is orbit recognition under $\GL_n(\mathbb Z)$, here it is
 orbit intersection over a finite field. Group-action commitments and their pitfalls
@@ -486,13 +498,13 @@ Section~\ref{sec:attacks}. With $\lceil\log_2q\rceil$ bits per element, 128-bit 
 the public key is a seed and $y\in\Fq^{r}$.
 
 \begin{table}[h]\centering\small
-\begin{tabular}{@{}rrrrrrrrrr@{}}\toprule
-$q$&$m$&$n$&$M{=}D$&direct&row-fixing&exhaustive&$\tau$&$|\mathrm{sig}|$ (B)&$|\mathrm{pk}|$ (B)\\\midrule
-7&12&24&78&166&144&219&250&39\,096&95\\
-13&11&22&66&159&142&244&212&35\,924&104\\
-31&10&20&55&148&148&273&184&31\,928&107\\
-127&9&18&45&134&159&315&162&30\,876&119\\
-251&9&18&45&137&176&359&156&32\,856&133\\\bottomrule
+\begin{tabular}{@{}rrrrrrrrrrr@{}}\toprule
+$q$&$m$&$n$&$M{=}D$&direct&row-fixing&Lagr.&exhaustive&$\tau$&$|\mathrm{sig}|$ (B)&$|\mathrm{pk}|$ (B)\\\midrule
+7&12&24&78&166&144&154&219&250&39\,096&95\\
+13&11&22&66&159&142&154&244&212&35\,924&104\\
+31&10&20&55&148&148&143&273&184&31\,928&107\\
+127&9&18&45&134&159&134&315&162&30\,876&119\\
+251&9&18&45&137&176&137&359&156&32\,856&133\\\bottomrule
 \end{tabular}
 \caption{Illustrative parameters (not for deployment). Attack columns are $\log_2$ of
 estimated field multiplications; for each $q$ the set minimises signature size subject to all
@@ -504,8 +516,140 @@ roughly 20--30\,kB before the round increase required by~\cite{kz}, and recent
 MPC-in-the-head signatures are several times smaller. The isometry mask costs a full
 $m\times n$ matrix per round, whereas polar-form splitting~\cite{ssh} costs vectors of
 length $D$; here $mn\approx4D$. We see no reason to prefer the present signature in
-practice. Two compressions are possible and not implemented: $Z'\in\V_G$ can be sent with
-$mn-M$ elements, and the unopened commitments can be batched.
+practice. The column ``Lagr.'' of Table~\ref{tab:par} is the attack added in version~3 of
+this paper; it does not change the parameter sets. The next section reduces the number of
+rounds.
+
+\section{Splitting the isometry}\label{sec:shared}
+
+In the protocol of Figure~\ref{fig:prot} the mask $B$ is either opened or not, which bounds
+the soundness error from below by $1/2$. Following the MPC-in-the-head
+paradigm~\cite{ikos,kkw} and the shared-permutation protocols for PKP and syndrome
+decoding~\cite{bg,fjr}, we write the mask as a product $B_1B_2\cdots B_N$ and open all factors
+but one. Proposition~\ref{prop:witt} is what makes this work without any further masking of the
+frame: if $Z\in\V_G$ and at least one factor is uniform and hidden, then
+$Z_0=Z(B_1\cdots B_N)^{-1}$ is uniform in $\V_G$ and independent of the opened factors, so
+$Z_0$ can be sent in the clear and its Gram matrix checked directly.
+
+\begin{figure}[h]\centering\small
+\fbox{\begin{minipage}{0.95\linewidth}
+\textbf{Public:} $(\eta,G,H,y)$.\quad \textbf{Prover's witness:} $Z\in\V_G$ with $H\vect(Z)=y$.
+\begin{enumerate}[leftmargin=*,itemsep=0pt,topsep=3pt]
+\item $P$ expands seeds $\sigma_1,\dots,\sigma_N$ from a seed tree; each $\sigma_i$ gives
+$B_i\leftarrow\Orth(n,\eta)$ and $V_i\leftarrow\Fq^{m\times n}$. $P$ sets
+$Z_0=Z(B_1\cdots B_N)^{-1}$, $V=\sum_{i=1}^N V_iB_{i+1}\cdots B_N$, $u=H\vect(V)$, and sends
+$Z_0$, $u$ and $c_i=\Com(\sigma_i)$ for $i=1,\dots,N$.
+\item $V$ sends $\kappa\leftarrow\Fq$.
+\item $P$ computes $s_0=\kappa Z_0$ and $s_i=s_{i-1}B_i+V_i$ for $i=1,\dots,N$, and sends
+$h=\mathsf{Hash}(s_1,\dots,s_N)$.
+\item $V$ sends $\alpha\leftarrow\{1,\dots,N\}$.
+\item $P$ opens $\sigma_i$ for all $i\ne\alpha$ and sends $s_\alpha$. $V$ checks that
+$Z_0\in\V_G$ and that the $c_i$, $i\neq\alpha$, are correct, recomputes $s_i$ from $s_{i-1}$ for every
+$i\ne\alpha$, and accepts iff $h=\mathsf{Hash}(s_1,\dots,s_N)$ and $H\vect(s_N)-\kappa y=u$.
+\end{enumerate}
+\end{minipage}}
+\caption{One round of the shared-isometry protocol.}\label{fig:shared}
+\end{figure}
+
+\begin{theorem}\label{thm:shared}
+The protocol of Figure~\ref{fig:shared} has perfect completeness. If\/ $\Com$ is binding and
+$\mathsf{Hash}$ is collision resistant, a witness can be computed from four accepting
+transcripts with a common first message, challenges $(\kappa,\alpha),(\kappa,\alpha')$ with
+$\alpha\ne\alpha'$ and a common third message, and $(\kappa',\beta),(\kappa',\beta')$ with
+$\kappa'\ne\kappa$, $\beta\ne\beta'$ and a common third message; hence the soundness error is
+$1/q+1/N-1/qN$. If\/ $\Com$ is hiding, the protocol is honest-verifier zero knowledge, and the
+simulation is perfect up to the hiding of\/ $\Com$.
+\end{theorem}
+\begin{proof}
+\emph{Completeness.} By induction $s_i=\kappa Z_0B_1\cdots B_i+\sum_{k\le i}V_kB_{k+1}\cdots B_i$,
+so $s_N=\kappa Z+V$ and $H\vect(s_N)-\kappa y=H\vect(V)=u$.
+
+\emph{Soundness.} The transcripts for $(\kappa,\alpha)$ and $(\kappa,\alpha')$ open every
+$c_i$, so by binding all $(B_i,V_i)$ are determined and, the first message being common, they
+are the same for $\kappa'$. Both transcripts contain the same $(s_1,\dots,s_N)$ by collision
+resistance. The first verifies $s_i=s_{i-1}B_i+V_i$ for $i\ne\alpha$, the second for
+$i=\alpha$, hence $s_N=\kappa\hat Z+\hat V$ with $\hat Z=Z_0B_1\cdots B_N$ and
+$\hat V=\sum_iV_iB_{i+1}\cdots B_N$; likewise $s'_N=\kappa'\hat Z+\hat V$. The final checks
+give $H\vect(\kappa\hat Z+\hat V)-\kappa y=u=H\vect(\kappa'\hat Z+\hat V)-\kappa'y$, so
+$(\kappa-\kappa')(H\vect(\hat Z)-y)=0$ and $H\vect(\hat Z)=y$. Since $Z_0\in\V_G$ was checked
+and the $B_i$ are isometries, $\hat Z\in\V_G$. For the error bound, fix a first message and call $\kappa$
+\emph{good} if the prover can answer two values of $\alpha$ for some third message. If two
+values of $\kappa$ are good a witness is extracted; otherwise the prover succeeds with
+probability at most $\frac1q+\bigl(1-\frac1q\bigr)\frac1N$.
+
+\emph{Zero knowledge.} Given $(\kappa,\alpha)$, the simulator samples $Z_0$ uniformly from
+$\V_G$, honest seeds $\sigma_i$ for $i\ne\alpha$, and a uniform $s_\alpha$; it computes
+$s_1,\dots,s_{\alpha-1}$ and $s_{\alpha+1},\dots,s_N$ as the verifier does, sets
+$u=H\vect(s_N)-\kappa y$ and $h=\mathsf{Hash}(s_1,\dots,s_N)$, and lets $c_\alpha$ be a commitment
+to a dummy. In the real protocol the $\sigma_i$, $i\ne\alpha$, are uniform; $B_\alpha$ is
+uniform and independent of them, so $Z_0$ is uniform in $\V_G$ given the opened seeds
+(Proposition~\ref{prop:witt}); $V_\alpha$ is uniform and independent of $B_\alpha$ and of
+everything else, so $s_\alpha=s_{\alpha-1}B_\alpha+V_\alpha$ is uniform given $Z_0$ and the opened
+seeds; and $u$, $h$ are the same functions of these values as in the simulation.
+\end{proof}
+
+The role of $\kappa$ is to bind the prover to $u$, which no single party can verify. A prover
+holding $\hat Z\in\V_G$ with a wrong syndrome $y'$ passes for every $\alpha$ if it guesses
+$\kappa$ and commits to $u=H\vect(V)+\kappa(y'-y)$; this is the term $1/q$.
+
+\paragraph{Signature.} We apply the five-pass Fiat--Shamir transform to $\tau$ parallel
+rounds. The forger of~\cite{kz} guesses $\kappa$ in $\tau^*$ rounds and $\alpha$ in the others,
+so $\tau$ is chosen such that
+$\min_{\tau^*}\{1/\Pr[\mathrm{Bin}(\tau,1/q)\ge\tau^*]+N^{\tau-\tau^*}\}\ge2^\lambda$. Per
+round the signature contains $Z_0$, $s_\alpha$, the $\log_2N$ sibling seeds of the tree and
+$c_\alpha$; the verifier recomputes $u$.
+
+\paragraph{Compact frames.} For $G=0$, $n=2m$ and the split form, the row space of $Z_0$ is a
+maximal totally isotropic subspace. Such subspaces form two families, exchanged by the
+reflection $\varsigma$ that swaps the coordinates $u_1$ and $v_1$. A frame whose left
+$m\times m$ block $A$ is invertible is $A\,[\,I\mid S\,]$ with $S$ skew-symmetric, and all such
+frames lie in one family; the other family is reached through $\varsigma$. So $Z_0$ is sent as
+$(A,S)$ and one bit, that is, with $mn-M$ field elements, and the verifier obtains
+$Z_0\in\V_0$ for free. The prover restarts a round if $Z_0$ lies in neither chart, which
+happens with probability about $1/q$ and depends on the uniform frame $Z_0$ only. (The
+reference implementation found the need for the second chart: half of all isotropic frames
+have a singular left block.)
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}rrrrrrrr@{}}\toprule
+$q$&$m$&$n$&$N$&$\tau$&$|\mathrm{sig}|$ (B)&Section~\ref{sec:sig} (B)&ratio\\\midrule
+31&10&20&256&49&18\,569&31\,928&1.72\\
+127&9&18&256&39&15\,930&30\,876&1.94\\
+251&9&18&32&47&18\,520&32\,856&1.77\\
+251&9&18&256&36&15\,936&32\,856&2.06\\
+251&9&18&4096&30&15\,216&32\,856&2.16\\
+1021&9&18&4096&25&14\,471&37\,495&2.59\\\bottomrule
+\end{tabular}
+\caption{Shared-isometry signature, $\lambda=128$, isotropic frames in the split form with
+$n=2m$ and $D=M$: $96+\tau\,(1+\lceil(mn-M)b/8\rceil+\lceil mnb/8\rceil+16\log_2N+32)$ bytes with
+$b=\lceil\log_2q\rceil$. Parameter sets as in Table~\ref{tab:par} (for $q=1021$ the smallest
+$m$ with all estimates above $128$).}\label{tab:shared}
+\end{table}
+
+Table~\ref{tab:shared} gives sizes. The signature is about half as large as that of
+Section~\ref{sec:sig}. The term $1/q$ in the soundness error is what limits the gain: for
+$q=251$ the forger of~\cite{kz} forces $\tau=36$ where $1/N$ alone would allow $16$. Signing
+costs $\tau N$ isometry samplings; with the rejection sampler of Section~\ref{sec:fsp} this is
+slow, and the reference implementation is exercised at small $N$ only.
+
+\paragraph{Why the challenge is a scalar.} In protocols for PKP the analogous limitation is
+removed by giving each of several secret vectors its own syndrome under one parity-check
+matrix, which allows a vector of challenges~\cite{perk}. The analogue for frames is
+$H=I_m\otimes\bar H$, that is $\bar Hz_i\T=y_i$ for every row. This variant of $\FSP$ is easy.
+Write $z_i=c_i+t_iN$ with $N$ a basis of $K=\ker\bar H$, of dimension $k$, and assume that $K$
+is non-degenerate. Replacing $c_i$ by its component orthogonal to $K$ gives
+$\Gram(Z)=\Gram(C^\perp)+T\,\Gamma\,T\T$ with $\Gamma=N\eta N\T$, so the instance asks for
+$T\in\Fq^{m\times k}$ with a prescribed Gram matrix in the $k$-dimensional space
+$(K,\Gamma)$: sample $k$ independent rows with the sampler of Section~\ref{sec:fsp} and solve
+linear equations for the others. The equations decouple because all rows vary in the same
+subspace. Experiment E9 solves such instances with $(q,m,n)=(251,9,18)$ in a fraction of a
+second. A general $H$ mixes the rows, and only scalar multiples of $Z$ have a known syndrome.
+
+\paragraph{What this does not achieve.} A generic MPC-in-the-head proof for the $M$ quadrics
+$\Gram(Z(t))=G$ in the $D=M$ unknowns $t$, as in~\cite{mqom}, has a witness of $D$ field
+elements and would give signatures of a few kB without using any isometry. The interest of
+Figure~\ref{fig:shared} is that Witt's theorem makes a multiplicative sharing of the mask
+sound and simulatable with a short proof; it is not a competitive signature.
 
 \section{Cryptanalysis}\label{sec:attacks}
 
@@ -536,6 +680,27 @@ $n$ on $\Fq^{m\times n}$, hence rank at most $n<D$ on the solution space, so the
 attack is the constructive side of a low-rank property of the system. Whether MinRank-type
 techniques can exploit the forms of rank $n<D$ without guessing is the main open question.
 
+\paragraph{Lagrangian guess.} Let $n=2m$ and $G=0$. The row space $U$ of the secret frame is
+then a maximal totally isotropic subspace, $U=U^\perp$, and therefore meets \emph{every}
+subspace $T$ of dimension $m+j$ in dimension at least $j$. The attacker fixes $T$ and guesses
+a totally isotropic $W\subseteq T$ of dimension $j$; there are about $q^{\,jm-j(j+1)/2}$
+candidates, and at least one lies in $U$. For such a $W$ the relations $x\cdot z_i(t)=0$,
+$x\in W$, $i=1,\dots,m$, are $jm$ \emph{linear} equations on $t$. A generic hybrid step that
+guesses the same number of field elements removes $jm-j(j+1)/2$ unknowns, so the guess gains
+$j(j+1)/2$ unknowns. There is a price: frames whose row space contains $W$ form a variety of
+codimension only $M-j(j+1)/2$ in the space cut out by the linear equations, so the $M$
+quadrics are no longer a complete intersection there. Experiment E7 nevertheless finds, in
+all cases tested, the Hilbert function of $M$ semi-regular quadrics in $D-jm$ unknowns. Under
+this assumption the cost is $\min_j q^{\,jm-j(j+1)/2}\cdot C(M,D-jm)$, with $C(M,v)$ the hybrid
+estimate above for $M$ quadrics in $v$ unknowns (column ``Lagr.'' of
+Table~\ref{tab:par}). The gain over the direct attack is $12$, $5$ and $4$ bits for
+$q=7,13,31$, with $j=3,2,1$, and at $q=31$ this becomes the best attack we know; for
+$q\ge127$ the optimum is $j=0$. Row fixing can be followed by a Lagrangian guess in
+$x^\perp/x$, but in our estimates this never improves on row fixing alone. For $n>2m$ one has
+$U\subsetneq U^\perp$, and $T$ must have dimension $n-m+j$ to meet $U$ in dimension $j$; the
+gain drops to $j(j+1)/2-j(n-2m)$ unknowns, so taking $n$ slightly larger than $2m$ removes the
+attack at the cost of larger responses.
+
 \paragraph{The orthogonal case.} For $m=n$ the estimate above does not apply:
 by Theorem~\ref{thm:reg}(b) the system is not regular, the ideal contains $n(n+1)/2-1$
 further independent quadrics $Z\T\eta^{-1}Z=\eta^{-1}$, and on each component of the group
@@ -553,6 +718,10 @@ $2nk-k(k+1)\ge r$, and finding them is a structured MinRank problem that is triv
 $k=1$ (bilinear in $2n$ unknowns) when $r\le 2n-2$. We leave commitments from $\FSP$, which were
 the original motivation, as an open problem with this necessary condition.
 
+\paragraph{Structured syndromes.} If $H=I_m\otimes\bar H$ the problem is solved in
+polynomial time by completing the square (Section~\ref{sec:shared}, experiment E9). More
+generally, $H$ should not confine the rows of $Z$ to translates of one common subspace.
+
 \paragraph{Quantum attacks.} We know of nothing beyond Grover search on the guessing steps.
 The protocol's security in the quantum random-oracle model is not analysed.
 
@@ -560,7 +729,7 @@ The protocol's security in the quantum random-oracle model is not analysed.
 
 A reference implementation in Python (field arithmetic, uniform frame and isometry
 samplers, the signature scheme, and the experiment scripts) accompanies this paper. It is not
-constant time and is meant for reproducing the claims. Experiments E1--E4 and E6 are reproducible from fixed seeds.
+constant time and is meant for reproducing the claims. Experiments E1--E4, E6, E7 and E9 are reproducible from fixed seeds.
 
 \paragraph{E1: fibre structure.} For the split form with $(q,n,m)=(3,4,2)$ we enumerate
 $\Orth(4,\eta)$ (order $1152$) and all $3^8$ matrices: the full-rank frames fall into $27$ Gram
@@ -581,9 +750,14 @@ exhaustive search examines $3^{10}=59\,049$ candidates and finds the unique solu
 examines $2240$ isotropic guesses for the first row, of which $700$ pass the linear
 consistency test, and returns the same solution.
 
-\paragraph{E5: signature.} The scheme passes completeness and tamper tests for isotropic,
-Stiefel ($G=I$, $m<n$) and orthogonal instances. Signatures made with a frame of the right
-Gram matrix but the wrong syndrome are rejected.
+\paragraph{E5: signatures.} Both schemes pass completeness and tamper tests for isotropic
+and Stiefel ($G=I$, $m<n$) instances, the first one also for orthogonal instances. Signatures
+made with a frame of the right Gram matrix but the wrong syndrome are rejected. For the
+shared-isometry scheme (tested with $N\le16$) the seed tree and the two-chart frame encoding
+are tested separately, and at $(q,m,n,N)=(3,1,4,4)$ the joint distribution of
+$(Z_0,s_\alpha)$ over $6000$ honest rounds is compared with the simulator's: both are
+consistent with the uniform distribution on the $96$ cells ($\chi^2=112.3$ and $86.3$ on $95$
+degrees of freedom).
 
 \paragraph{E6: specialisation.} The hybrid estimate of Section~\ref{sec:attacks} assumes
 semi-regularity after $g$ variables are fixed. We restrict the top-degree parts of the $M$
@@ -610,6 +784,46 @@ $m$&$n$&$M$&$g$&Hilbert function (FSP $=$ random $=$ predicted)\\\midrule
 \caption{Hilbert functions after fixing $g$ variables.}\label{tab:spec}
 \end{table}
 
+\paragraph{E7: Lagrangian guess.} For $n=2m$, $G=0$ over $\F_{31}$ we restrict the top-degree
+parts of the $M$ Gram quadrics to a random subspace of
+$\{K:\ K\eta x_i\T=0,\ i\le j\}$ of dimension $D-jm$, with $x_1,\dots,x_j$ isotropic and
+mutually orthogonal, and compute the Hilbert function (Table~\ref{tab:lag}). In all nine
+cases it equals the series $\bigl[(1-z^2)^M/(1-z)^{D-jm}\bigr]_+$ of $M$ semi-regular quadrics,
+and not that of $M-j(j+1)/2$ quadrics; for $(m,j)=(6,1)$ the computation stops at degree $4$,
+before the series vanishes. The degree at which the Hilbert function vanishes is lower by one
+or two than for a generic hybrid step with the same number of guessed elements. On the toy
+instance of E4 ($q=3$, $m=4$), guessing one isotropic point of a fixed $5$-dimensional $T$
+($67$ points) and solving the $4$ linear equations returns the unique solution after
+$67\cdot3^6=48\,843$ candidates; at this size this is a correctness check, not a speed-up.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}rrrrlrrr@{}}\toprule
+&&&&&\multicolumn{3}{c}{vanishing degree}\\\cmidrule(l){6-8}
+$m$&$j$&guessed&unknowns&Hilbert function after the guess&measured&$M$ s.-r.&generic hybrid\\\midrule
+4&1&3&6&$1,6,11,0$&3&3&4\\
+5&1&4&10&$1,10,40,70,0$&4&4&5\\
+5&2&7&5&$1,5,0$&2&2&3\\
+6&1&5&15&$1,15,99,365,750,\dots$&$>4$&6&7\\
+6&2&9&9&$1,9,24,0$&3&3&4\\
+6&3&12&3&$1,3,0$&2&2&3\\
+7&2&11&14&$1,14,77,168,0$&4&4&5\\
+7&3&15&7&$1,7,0$&2&2&4\\
+8&3&18&12&$1,12,42,0$&3&3&5\\\bottomrule
+\end{tabular}
+\caption{Lagrangian guess of dimension $j$: $jm-j(j+1)/2$ guessed field elements leave
+$D-jm$ unknowns. ``$M$ s.-r.'': $M$ semi-regular quadrics in $D-jm$ unknowns. ``Generic
+hybrid'': $M$ semi-regular quadrics in $D-jm+j(j+1)/2$ unknowns, the result of guessing as
+many field elements without using the structure.}\label{tab:lag}
+\end{table}
+
+\paragraph{E8: sizes.} The script behind Table~\ref{tab:shared} and the column ``Lagr.'' of
+Table~\ref{tab:par}; it includes the Lagrangian guess in the security estimate.
+
+\paragraph{E9: structured syndromes.} For $H=I_m\otimes\bar H$ and
+$(q,m,n,k)\in\{(31,5,10,3),(251,9,18,5),(251,10,20,6)\}$, where $k=\dim\ker\bar H$, the
+algorithm of Section~\ref{sec:shared} returns a valid frame for all $15$ instances tried, in
+at most $0.1$\,s each.
+
 \section{Discussion and open problems}\label{sec:concl}
 
 The 2T picture, read as ``constraint surface plus gauge fixing'', yields a well-defined
@@ -621,12 +835,18 @@ We list what we consider the natural next steps.
 \begin{enumerate}[leftmargin=*,itemsep=1pt]
 \item \emph{Cryptanalysis of the compact regime.} Can the forms of rank $n<D$ be exploited by
 MinRank-type or Kipnis--Shamir-type techniques? Can semi-regularity after
-specialisation (experiment E6) be proved? Is there a reduction from a standard problem for $n=2m$?
+specialisation (experiment E6) and after a Lagrangian guess (experiment E7) be proved, or
+does the latter fail in higher degree than we could compute? Are there better structured
+guesses than rows and points of the Lagrangian? Is there a reduction from a standard problem for $n=2m$?
 \item \emph{Using the left action.} For $G=0$ the constraint surface is $\GL_m$-invariant, so
 only the isotropic \emph{subspace} is gauge invariant. A protocol that masks with both
 actions could send the subspace in a normal form and shrink responses.
-\item \emph{Smaller proofs.} MPC-in-the-head with a shared isometry, or a protocol with
-soundness error $1/q$, would change the size picture.
+\item \emph{Smaller proofs.} Section~\ref{sec:shared} shares the isometry and halves the
+signature; the remaining obstacles are the scalar challenge (error term $1/q$) and the two
+$m\times n$ matrices per round. A helper-based protocol in the style of~\cite{beullens} would
+also have error $1/q$. Is there a proof that uses the isometry and whose response is of the
+order of $D$ field elements? A fast exactly uniform sampler for $\Orth(n,\eta)$ (for instance
+by reflections) would make large $N$ practical.
 \item \emph{Commitments.} Determine the true cost of the rank-$k$ difference attack of
 Section~\ref{sec:attacks}, and whether a binding and hiding commitment with a
 zero-knowledge opening can be based on $\FSP$.
@@ -638,8 +858,11 @@ matrix in an affine space'' admits secure parameters with its much smaller keys.
 (\texttt{e1\_structure}, \texttt{e2\_reduction}, \texttt{e3\_regularity},
 \texttt{e4\_rowfix\_attack}, \texttt{e5\_estimator}, \texttt{e6\_specialisation},
 \texttt{test\_protocol}) are available at \url{https://github.com/nzengi/shadowframe}. Version~1
-of this paper is archived at \url{https://doi.org/10.5281/zenodo.25401660}; version~2 adds
-Table~\ref{tab:orbit} and experiment E6.
+of this paper is archived at \url{https://doi.org/10.5281/zenodo.25401660}; version~2 added
+Table~\ref{tab:orbit} and experiment E6; version~3 adds Section~\ref{sec:shared}, the
+Lagrangian guess, the remark on structured syndromes, and experiments E7--E9
+(\texttt{e7\_lagrangian\_guess}, \texttt{e8\_shared\_isometry\_sizes},
+\texttt{e9\_structured\_syndrome}, \texttt{test\_mpcith}).
 
 \paragraph{Acknowledgements.} \DISCLOSURE
 
@@ -666,5 +889,12 @@ Table~\ref{tab:orbit} and experiment E6.
 \bibitem{courtois} N.~T.~Courtois, Efficient zero-knowledge authentication based on a linear algebra problem MinRank, in \emph{ASIACRYPT 2001}, LNCS 2248, Springer, 2001, 402--421.
 \bibitem{gq} J.~A.~Grochow, Y.~Qiao, On the complexity of isomorphism problems for tensors, groups, and polynomials I: Tensor Isomorphism-completeness, \emph{SIAM J.\ Comput.}\ 52 (2023).
 \bibitem{bw} H.~Bennett, K.~M.~H.~Win, Relating code equivalence to other isomorphism problems, \emph{Des.\ Codes Cryptogr.}\ (2024), doi:10.1007/s10623-024-01542-3; IACR ePrint 2024/782.
+\bibitem{ikos} Y.~Ishai, E.~Kushilevitz, R.~Ostrovsky, A.~Sahai, Zero-knowledge from secure multiparty computation, in \emph{STOC 2007}, ACM, 2007, 21--30.
+\bibitem{kkw} J.~Katz, V.~Kolesnikov, X.~Wang, Improved non-interactive zero knowledge with applications to post-quantum signatures, in \emph{ACM CCS 2018}, ACM, 2018, 525--537.
+\bibitem{bg} L.~Bidoux, P.~Gaborit, Compact post-quantum signatures from proofs of knowledge leveraging structure for the PKP, SD and RSD problems, in \emph{C2SI 2023}, Springer, 2023, 10--42; arXiv:2204.02915.
+\bibitem{fjr} T.~Feneuil, A.~Joux, M.~Rivain, Shared permutation for syndrome decoding: new zero-knowledge protocol and code-based signature, \emph{Des.\ Codes Cryptogr.}\ 91 (2023), 563--608.
+\bibitem{perk} N.~Aaraj et al., \emph{PERK}, submission to the NIST call for additional digital signature schemes, 2023.
+\bibitem{mqom} T.~Feneuil, M.~Rivain, \emph{MQOM: MQ on my mind}, submission to the NIST call for additional digital signature schemes, 2023.
+\bibitem{beullens} W.~Beullens, Sigma protocols for MQ, PKP and SIS, and fishy signature schemes, in \emph{EUROCRYPT 2020}, LNCS 12107, Springer, 2020, 183--211.
 \end{thebibliography}
 \end{document}
