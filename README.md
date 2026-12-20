@@ -17,6 +17,8 @@ Preprint (all versions): https://doi.org/10.5281/zenodo.25401659
     cd experiments && ../.venv/bin/python e8_shared_isometry_sizes.py   # sizes of the shared-isometry signature
     .venv/bin/python experiments/e9_structured_syndrome.py   # row-wise syndromes are easy
     .venv/bin/python experiments/test_mpcith.py       # shared-isometry signature: tests
+    .venv/bin/python experiments/e10_collisions.py    # polynomial-time collisions of the syndrome map
+    cd experiments && ../.venv/bin/python e11_rowfix_regularity.py  # semi-regularity after row fixing
 
 `sf/` is the library (pure Python, not constant time, proof of concept only):
 `sf/protocol.py` is the five-pass isometry-masked scheme, `sf/mpcith.py` the shared-isometry scheme (version 3 of the paper).

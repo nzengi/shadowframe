@@ -1,0 +1,6 @@
+isotropic, D = M (signature parameters)    q=251 m=9 n=18 r=117: 3/3 collisions, 0.14s and 8.3 attempts on average
+isotropic, D = M (signature parameters)    q=31 m=10 n=20 r=145: 3/3 collisions, 0.26s and 14.3 attempts on average
+isotropic, hiding-size kernel D = 2M       q=251 m=9 n=18 r=72: 3/3 collisions, 0.11s and 23.7 attempts on average
+isotropic, n > 2m                          q=31 m=6 n=16 r=75: 3/3 collisions, 0.03s and 3.3 attempts on average
+Stiefel G = I, Euclidean form              q=31 m=5 n=11 r=40: 3/3 collisions, 0.01s and 17.3 attempts on average
+the syndrome map on V_G is not collision resistant for n >= 2m  OK

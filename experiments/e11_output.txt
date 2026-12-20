@@ -1,0 +1,13 @@
+m=5 n=10: after fixing one row, 10 quadrics in 1 unknowns
+   measured  [1, 1, 0]
+   predicted [1, 1, 0]   MATCH
+m=6 n=12: after fixing one row, 15 quadrics in 4 unknowns
+   measured  [1, 4, 0]
+   predicted [1, 4, 0]   MATCH
+m=7 n=14: after fixing one row, 21 quadrics in 8 unknowns
+   measured  [1, 8, 15, 0]
+   predicted [1, 8, 15, 0]   MATCH
+m=8 n=16: after fixing one row, 28 quadrics in 13 unknowns
+   measured  [1, 13, 63, 91, 0]
+   predicted [1, 13, 63, 91, 0]   MATCH
+all cases semi-regular

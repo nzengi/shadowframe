@@ -37,7 +37,7 @@
 
 \title{\textbf{Two-Time Shadows over Finite Fields:\\ the Frame Syndrome Problem and\\ Isometry-Masked Zero-Knowledge Proofs}}
 \author{\AUTHORNAME\\[2pt] {\small \AUTHORAFFIL}\\ {\small\texttt{\AUTHOREMAIL}}}
-\date{December 2026 (version 3)}
+\date{December 2026 (version 4)}
 
 \input{author.tex}
 
@@ -58,7 +58,8 @@ the Permuted Kernel Problem, with the symmetric group replaced by the isometry g
 $\Orth(n,\eta)$ of a quadratic space.
 We prove that (i) by Witt's theorem the constraint surface is a single $\Orth(n,\eta)$-orbit,
 so a uniformly random isometry is a perfect one-time mask; (ii) $\FSP$ is NP-complete, by a
-tight reduction from $\MQ$ that lands exactly on the 2T constraint surface $G=0$;
+tight reduction from $\MQ$ that lands exactly on the 2T constraint surface $G=0$, already for
+frames of maximal isotropic rank $n=2m$;
 (iii) in the ``2T regime'' $n\ge 2m$ the constraint surface is a complete intersection and the
 associated polynomial system is a regular sequence for generic gauge fixings, so that degree-based
 algebraic attacks behave as on generic quadratic systems, while outside this regime
@@ -71,7 +72,9 @@ parties ``in the head'' and has soundness error $1/q+1/N-1/qN$; it halves the si
 from about $32$\,kB to about $16$\,kB at an estimated 128-bit level. We describe two
 structural attacks, \emph{row fixing} and a \emph{Lagrangian guess} that uses the fact that the
 row space of an isotropic frame with $n=2m$ is a maximal isotropic subspace, show that a row-wise
-structured syndrome makes the problem easy, give cost estimates, and report a reference
+structured syndrome makes the problem easy, and show that the syndrome map $Z\mapsto H\vect(Z)$
+has collisions computable in polynomial time whenever $n\ge2m$, so that it cannot serve as a
+binding commitment. We give cost estimates and report a reference
 implementation whose experiments confirm every structural claim at small sizes. The
 signatures are not size-competitive; the contribution is the problem, its structure theory
 and the masking technique. All security estimates concern a new problem and are offered for
@@ -116,7 +119,7 @@ pair~\cite{howe}. Witt's theorem gives the exact fibre structure
 \item \textbf{The Frame Syndrome Problem} (Section~\ref{sec:fsp}): find a frame with prescribed Gram matrix
 and prescribed linear syndrome.
 \item \textbf{Hardness and structure} (Section~\ref{sec:hard}): NP-completeness by a tight
-reduction from $\MQ$ onto isotropic frames (Theorem~\ref{thm:np}); regularity of the
+reduction from $\MQ$ onto isotropic frames, including the compact case $n=2m$ (Theorem~\ref{thm:np}); regularity of the
 polynomial system in the regime $n\ge 2m$ and its failure for $m=n$ (Theorem~\ref{thm:reg});
 statistical equivalence with random $\MQ$ for wide frames (Proposition~\ref{prop:avg}).
 \item \textbf{An isometry-masked proof of knowledge} (Section~\ref{sec:zk}) with perfect
@@ -127,7 +130,9 @@ isometries of which $N-1$ are opened; the soundness error is $1/q+1/N-1/qN$
 (Theorem~\ref{thm:shared}) and the signature is about half as large.
 \item \textbf{Cryptanalysis and experiments} (Sections~\ref{sec:attacks}--\ref{sec:exp}): a row-fixing attack that
 exploits the Gram structure, a Lagrangian-guess attack specific to $n=2m$, a polynomial-time
-algorithm for row-wise structured syndromes, cost estimates, and a reference implementation that checks
+algorithm for row-wise structured syndromes, a polynomial-time collision finder for the
+syndrome map (Proposition~\ref{prop:coll}), which rules out the commitments that motivated
+this work, cost estimates, and a reference implementation that checks
 the structural claims at toy sizes.
 \end{enumerate}
 
@@ -321,8 +326,9 @@ samples $\Orth(n,\eta)$ uniformly.
 
 \begin{theorem}[NP-completeness]\label{thm:np}
 There is a polynomial-time reduction from $\MQ(m,d,q)$ to $\FSP$ with $m$ rows, $n=2(d+1+m)$,
-the split form and $G=0$, which maps solutions bijectively. In particular the decision
-version of $\FSP$ is NP-complete, already for isotropic frames.
+the split form and $G=0$, which maps solutions bijectively. A second reduction with the same
+properties produces frames with $m'=m+d+1$ rows and $n=2m'$. In particular the decision
+version of $\FSP$ is NP-complete, already for isotropic frames with $n=2m$.
 \end{theorem}
 \begin{proof}
 Let $p_i(t)=tS_it\T+\ell_it\T+c_i$, $i=1,\dots,m$, with $t\in\Fq^d$. Define
@@ -334,11 +340,20 @@ space of dimension $d$, described by a public pair $(H,y)$. In the split form,
 $z_i\cdot z_j=u_iv_j\T+v_iu_j\T=p_j(t)+p_i(t)$, since the block $e_i$ meets only zeros. Hence
 $\Gram(Z(t))=0$ iff $2p_i(t)=0$ for all $i$, iff $t$ solves the $\MQ$ instance ($q$ is odd).
 The blocks $e_i$ make $Z(t)$ of rank $m$ for every $t$. Membership in NP is clear.
+
+For the second reduction write $\tau=(t,1)\in\Fq^{d+1}$ and add the $d+1$ rows
+\[
+w_k(t)=\bigl(\,0,\ 0\ \big|\ e_k,\ -\tau_k\mathbf 1_m\,\bigr),\qquad k=1,\dots,d+1,
+\]
+with $e_k\in\Fq^{d+1}$ and $\mathbf 1_m$ the all-ones vector. They are affine in $t$. Their left
+halves vanish, so $w_k\cdot w_l=0$, and $w_k\cdot z_i=\tau_k-\tau_k\,(\mathbf 1_m\cdot e_i)=0$
+for every $t$. The blocks $e_k$ and $e_i$ make the $m'=m+d+1$ rows independent. Hence the
+stacked matrix is an isotropic frame, with $n=2m'$, exactly when $p(t)=0$.
 \end{proof}
 
 The reduction lands on $G=0$: finding a point of the 2T constraint surface compatible with a
 gauge fixing is as hard as solving arbitrary quadratic systems. It produces structured
-$H$; the next two results address random $H$.
+$H$, and affine spaces of dimension $d$ smaller than $M$; the next two results address random $H$.
 
 \begin{theorem}[Regularity in the 2T regime]\label{thm:reg}
 Let $X_0=\{Z\in\Fbar^{m\times n}: Z\eta Z\T=0\}$.
@@ -674,7 +689,8 @@ Fixing $k$ rows costs about $q^{\,kn-k(k+1)/2}$ guesses, yields $kn+k(m-k)$ line
 and leaves $(m-k)(m-k+1)/2$ quadrics in $\max(0,\,D-kn-k(m-k))$ unknowns. For $n\ge D$ this
 is no better than exhaustive search, but in the compact regime $n<D$ it is the best
 attack we know for small $q$ (Table~\ref{tab:par}). A toy run is reported in
-Section~\ref{sec:exp}. The same remark applies to guessing any combination
+Section~\ref{sec:exp}, and experiment E11 checks that the system left after fixing one row
+is semi-regular, as the estimate assumes. The same remark applies to guessing any combination
 $\lambda Z$ of rows. The corresponding forms $Z\mapsto(\lambda Z)\cdot(\lambda Z)$ have rank
 $n$ on $\Fq^{m\times n}$, hence rank at most $n<D$ on the solution space, so the
 attack is the constructive side of a low-rank property of the system. Whether MinRank-type
@@ -709,14 +725,43 @@ Row-fixing is also more effective (each fixed row removes $n+(n-k)$ unknowns). A
 count with $n=9$, $q=31$ already gives costs below $2^{100}$. We do not propose parameters
 for this case.
 
-\paragraph{Collisions.} A commitment $Z\mapsto H\vect(Z)$ on $\V_G$ with $r<mn-M$ would be
-statistically hiding by the leftover hash lemma, but its binding needs the hardness of
-finding $Z\ne Z'$ in $\V_G$ with $H\vect(Z-Z')=0$, which is weaker than $\FSP$. In the
-orthogonal case $Z'=ZB$ and $Z'-Z=Z(B-I)$; the differences with $\rk(B-I)=k$ form a family of
-dimension $2nk-k(k+1)$, so collisions of rank-$k$ difference exist as soon as
-$2nk-k(k+1)\ge r$, and finding them is a structured MinRank problem that is trivial for
-$k=1$ (bilinear in $2n$ unknowns) when $r\le 2n-2$. We leave commitments from $\FSP$, which were
-the original motivation, as an open problem with this necessary condition.
+\paragraph{Collisions: no commitment from syndromes.} A commitment
+$Z\mapsto H\vect(Z)$ on $\V_G$ with $r<mn-M$ would be statistically hiding by the leftover
+hash lemma. Its binding needs the hardness of finding $Z\ne Z'$ in $\V_G$ with
+$H\vect(Z-Z')=0$. In the 2T regime this is easy, for every $H$.
+
+\begin{proposition}[Collisions]\label{prop:coll}
+Let $\Delta\in\Fq^{m\times n}$ and $Y\in\Fq^{m\times n}$. Then $Z=Y-\tfrac12\Delta$ and
+$Z'=Y+\tfrac12\Delta$ have the same Gram matrix $G$ if and only if
+\[
+Y\eta\Delta\T+\Delta\eta Y\T=0\qquad\text{and}\qquad \Gram(Y)=G-\tfrac14\Gram(\Delta).
+\]
+For a given $\Delta$ these conditions are triangular in the rows of $Y$: row $y_i$ is subject
+to the $2i-1$ linear equations $y_i\cdot\delta_i=0$, $y_i\cdot\delta_j=-y_j\cdot\delta_i$ and
+$y_i\cdot y_j=G'_{ij}$ for $j<i$, where $G'=G-\frac14\Gram(\Delta)$, and to the single quadratic
+equation $y_i\cdot y_i=G'_{ii}$.
+\end{proposition}
+\begin{proof}
+$\Gram(Y\pm\frac12\Delta)=\Gram(Y)\pm\frac12\bigl(Y\eta\Delta\T+\Delta\eta Y\T\bigr)+\frac14\Gram(\Delta)$.
+The two Gram matrices agree iff the middle term vanishes, and then both equal $G$ iff
+$\Gram(Y)=G'$. Entry $(i,j)$ of the first condition is $y_i\cdot\delta_j+y_j\cdot\delta_i=0$.
+\end{proof}
+
+The collision finder takes any non-zero $\Delta\in\ker H$ and builds $Y$ row by row: for
+$n\ge2m$ the linear equations for row $i$ leave an affine space of dimension at least
+$n-2i+1\ge1$, and a quadratic equation restricted to a line of it is solved directly. If it has
+no root, or the result has rank less than $m$, one restarts with other random choices. Then
+$Z\ne Z'$ lie in $\V_G$ and $Z'-Z=\Delta\in\ker H$. We have not bounded the number of restarts;
+in experiment E10 a collision is found after $3$ to $24$ attempts on average, in $0.14$\,s for
+$(q,m,n)=(251,9,18)$, for isotropic and for Stiefel frames. So $Z\mapsto H\vect(Z)$ is not
+collision resistant on $\V_G$, and commitments of this form, which were the original
+motivation of this work, do not exist in the 2T regime. This does not affect the proofs of
+knowledge and signatures above, which rely on one-wayness only: in $\FSP$ the difference
+$\Delta=Z-Z_0$ to a known point of the affine space is tied to $Y=Z_0+\frac12\Delta$, and the
+triangular structure is lost. For $m>n/2$ the count $2i-1<n$ fails for the last rows; in the
+orthogonal case $Z'=ZB$, the differences $Z(B-I)$ with $\rk(B-I)=k$ form a family of dimension
+$2nk-k(k+1)$, and collisions are a structured MinRank problem that is trivial for $k=1$ when
+$r\le2n-2$.
 
 \paragraph{Structured syndromes.} If $H=I_m\otimes\bar H$ the problem is solved in
 polynomial time by completing the square (Section~\ref{sec:shared}, experiment E9). More
@@ -729,7 +774,7 @@ The protocol's security in the quantum random-oracle model is not analysed.
 
 A reference implementation in Python (field arithmetic, uniform frame and isometry
 samplers, the signature scheme, and the experiment scripts) accompanies this paper. It is not
-constant time and is meant for reproducing the claims. Experiments E1--E4, E6, E7 and E9 are reproducible from fixed seeds.
+constant time and is meant for reproducing the claims. Experiments E1--E4, E6, E7 and E9--E11 are reproducible from fixed seeds.
 
 \paragraph{E1: fibre structure.} For the split form with $(q,n,m)=(3,4,2)$ we enumerate
 $\Orth(4,\eta)$ (order $1152$) and all $3^8$ matrices: the full-rank frames fall into $27$ Gram
@@ -741,7 +786,9 @@ $1151$ degrees of freedom. Proposition~\ref{prop:casimir} is checked on random i
 
 \paragraph{E2: reduction.} The map of Theorem~\ref{thm:np} is checked exhaustively on $80$
 random $\MQ$ instances with $(q,m,d)\in\{(3,2,3),(5,3,2),(7,2,2),(5,4,3)\}$: for all
-$4520$ points $t$, $\Gram(Z(t))_{ij}=p_i(t)+p_j(t)$ and $\rk Z(t)=m$.
+$4520$ points $t$, $\Gram(Z(t))_{ij}=p_i(t)+p_j(t)$ and $\rk Z(t)=m$. The compact reduction
+is checked on the same number of points: the stacked matrix has rank $m'=n/2$, the added rows
+are orthogonal to all rows, and the frame is isotropic exactly at the solutions.
 
 \paragraph{E3: Hilbert functions.} \input{e3table.tex}
 
@@ -824,6 +871,17 @@ $(q,m,n,k)\in\{(31,5,10,3),(251,9,18,5),(251,10,20,6)\}$, where $k=\dim\ker\bar 
 algorithm of Section~\ref{sec:shared} returns a valid frame for all $15$ instances tried, in
 at most $0.1$\,s each.
 
+\paragraph{E10: collisions.} The collision finder of Proposition~\ref{prop:coll} is run on
+three random $H$ for each of five settings: isotropic frames with $(q,m,n)=(251,9,18)$ and
+$(31,10,20)$ and $D=M$; $(251,9,18)$ with $D=2M$; $(31,6,16)$; and Stiefel frames ($G=I$,
+Euclidean form) with $(31,5,11)$. All $15$ runs return $Z\ne Z'$ in $\V_G$ with equal syndromes, in
+at most $0.26$\,s on average per setting.
+
+\paragraph{E11: row fixing.} For $n=2m$ and $m=5,\dots,8$ over $\F_{31}$, the top-degree parts
+of the $(m-1)m/2$ quadrics that remain after fixing one row, restricted to a random subspace
+of the right dimension ($1$, $4$, $8$ and $13$ unknowns), have the Hilbert functions
+$(1,1,0)$, $(1,4,0)$, $(1,8,15,0)$ and $(1,13,63,91,0)$ of semi-regular systems.
+
 \section{Discussion and open problems}\label{sec:concl}
 
 The 2T picture, read as ``constraint surface plus gauge fixing'', yields a well-defined
@@ -837,7 +895,8 @@ We list what we consider the natural next steps.
 MinRank-type or Kipnis--Shamir-type techniques? Can semi-regularity after
 specialisation (experiment E6) and after a Lagrangian guess (experiment E7) be proved, or
 does the latter fail in higher degree than we could compute? Are there better structured
-guesses than rows and points of the Lagrangian? Is there a reduction from a standard problem for $n=2m$?
+guesses than rows and points of the Lagrangian? Theorem~\ref{thm:np} gives worst-case
+hardness for $n=2m$; is there an average-case reduction from a standard problem?
 \item \emph{Using the left action.} For $G=0$ the constraint surface is $\GL_m$-invariant, so
 only the isotropic \emph{subspace} is gauge invariant. A protocol that masks with both
 actions could send the subspace in a normal form and shrink responses.
@@ -847,9 +906,10 @@ $m\times n$ matrices per round. A helper-based protocol in the style of~\cite{be
 also have error $1/q$. Is there a proof that uses the isometry and whose response is of the
 order of $D$ field elements? A fast exactly uniform sampler for $\Orth(n,\eta)$ (for instance
 by reflections) would make large $N$ practical.
-\item \emph{Commitments.} Determine the true cost of the rank-$k$ difference attack of
-Section~\ref{sec:attacks}, and whether a binding and hiding commitment with a
-zero-knowledge opening can be based on $\FSP$.
+\item \emph{Commitments.} Proposition~\ref{prop:coll} rules out $Z\mapsto H\vect(Z)$ as a
+binding commitment for $n\ge2m$. Is there a different compressing map on $\V_G$, not linear in
+$Z$, that is collision resistant and still compatible with the isometry mask? Does
+collision resistance hold for $n/2<m<n$, where the triangular argument stops?
 \item \emph{The orthogonal case.} Quantify the degree drop and decide whether ``an orthogonal
 matrix in an affine space'' admits secure parameters with its much smaller keys.
 \end{enumerate}
@@ -862,7 +922,9 @@ of this paper is archived at \url{https://doi.org/10.5281/zenodo.25401660}; vers
 Table~\ref{tab:orbit} and experiment E6; version~3 adds Section~\ref{sec:shared}, the
 Lagrangian guess, the remark on structured syndromes, and experiments E7--E9
 (\texttt{e7\_lagrangian\_guess}, \texttt{e8\_shared\_isometry\_sizes},
-\texttt{e9\_structured\_syndrome}, \texttt{test\_mpcith}).
+\texttt{e9\_structured\_syndrome}, \texttt{test\_mpcith}); version~4 adds the compact
+reduction in Theorem~\ref{thm:np}, Proposition~\ref{prop:coll} and experiments E10--E11
+(\texttt{e10\_collisions}, \texttt{e11\_rowfix\_regularity}).
 
 \paragraph{Acknowledgements.} \DISCLOSURE
 
